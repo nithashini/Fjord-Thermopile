@@ -44,6 +44,8 @@ let fallingFragments = [];
 let unsafeZones = [];
 let hazardFlashTimer = 0;
 let shakeTimer = 0;
+let calvingEscapeActive = false;
+let calvingTimer = 0;
 
 function damagePlayer() {
   sfx.playFail();
@@ -55,6 +57,12 @@ function damagePlayer() {
     syncOverlay();
   } else {
     player.respawn();
+    if (calvingEscapeActive) {
+      calvingEscapeActive = false;
+      calvingTimer = 0;
+      world.door3Open = false;
+      world.door3Timer = 0;
+    }
   }
 }
 
@@ -252,10 +260,18 @@ function gameLoop(now) {
     }
 
     for (const berg of icebergs) {
-      berg.update(dt);
+      berg.update(calvingEscapeActive ? dt * 1.45 : dt);
       if (berg.checkCollision(player)) {
         damagePlayer();
         break;
+      }
+    }
+
+    if (calvingEscapeActive) {
+      calvingTimer = Math.max(0, calvingTimer - dt);
+      shakeTimer = Math.max(shakeTimer, 0.08);
+      if (calvingTimer <= 0) {
+        damagePlayer();
       }
     }
 
@@ -335,6 +351,11 @@ function gameLoop(now) {
             } else if (sw.doorIndex === 3) {
               world.door3Open = true;
               world.door3Timer = sw.duration;
+              if (gameState.level >= 5) {
+                calvingEscapeActive = true;
+                calvingTimer = 14.0;
+                shakeTimer = 0.6;
+              }
             } else {
               world.door2Open = true;
               world.door2Timer = sw.duration;
@@ -401,7 +422,7 @@ function gameLoop(now) {
       } else if (!world.door3Open) {
         hudObjective.textContent = `FINALE: Align TP-03 (85% Bat A) & hit [E] SW2 [TP ${activeTP}/3]`;
       } else {
-        hudObjective.textContent = `FINALE: Reach the Final Research Station EXIT! (${world.door3Timer.toFixed(1)}s)`;
+        hudObjective.textContent = `GLACIER CALVING! ESCAPE IN ${calvingTimer.toFixed(1)}s — DASH TO EXIT!`;
       }
     } else if (gameState.level >= 3) {
       if (gameState.batteryA < 40) {
