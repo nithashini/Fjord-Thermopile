@@ -58,8 +58,8 @@ export function stepEntityPhysics(entity, platforms, worldWidth, worldHeight, dt
     entity.x = Math.max(0, Math.min(worldWidth - entity.width, entity.x));
   }
 
-  // Safety floor if falling into fjord water
-  if (entity.y > worldHeight + 80) {
+  // Trigger freezing water respawn if player falls into the fjord
+  if (entity.y + entity.height > worldHeight - 60) {
     entity.respawn();
   }
 }

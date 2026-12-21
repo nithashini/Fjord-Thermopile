@@ -27,6 +27,8 @@ const input = {
   left: false,
   right: false,
   jumpPressed: false,
+  dashPressed: false,
+  interactPressed: false,
 };
 
 function syncOverlay() {
@@ -69,6 +71,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     if (!e.repeat) input.jumpPressed = true;
   }
+  if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+    input.dashPressed = true;
+  }
+  if (e.code === 'KeyE' && !e.repeat) {
+    input.interactPressed = true;
+  }
   if (e.code === 'KeyP' && !e.repeat) {
     togglePause();
   }
@@ -90,6 +98,13 @@ function gameLoop(now) {
     world.update(dt);
     player.update(input, dt);
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
+
+    const nearThermopile = Math.abs(player.x + player.width / 2 - 324) < 48 && player.y > 400;
+    if (input.interactPressed && nearThermopile) {
+      player.triggerInteract();
+      gameState.thermopilePower = Math.min(100, gameState.thermopilePower + 10);
+    }
+
     camera.follow(player, dt);
     snow.update(dt, gameState.elapsed);
 
@@ -103,11 +118,29 @@ function gameLoop(now) {
   }
 
   input.jumpPressed = false;
+  input.dashPressed = false;
+  input.interactPressed = false;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   world.render(ctx, camera);
   player.render(ctx, camera);
   snow.render(ctx);
+
+  if (gameState.mode === GameState.PLAYING) {
+    const nearThermopile = Math.abs(player.x + player.width / 2 - 324) < 48 && player.y > 400;
+    if (nearThermopile) {
+      const px = Math.round(324 - camera.getRenderX());
+      const py = Math.round(406 - camera.getRenderY());
+      ctx.fillStyle = 'rgba(7, 19, 31, 0.85)';
+      ctx.fillRect(px - 62, py - 14, 124, 18);
+      ctx.strokeStyle = '#7ec8e3';
+      ctx.strokeRect(px - 62, py - 14, 124, 18);
+      ctx.fillStyle = '#ffb347';
+      ctx.font = 'bold 10px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('[E] THERMOPILE', px, py - 2);
+    }
+  }
 
   requestAnimationFrame(gameLoop);
 }
