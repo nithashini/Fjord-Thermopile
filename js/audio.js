@@ -48,6 +48,16 @@ class SoundEffects {
     this.playTone(190, 0.14, 'sawtooth', 0.07, 0);
     this.playTone(145, 0.2, 'sawtooth', 0.07, 0.1);
   }
+
+  startMusic() {
+    if (this.musicInterval) return;
+    const notes = [220, 261.63, 329.63, 293.66];
+    let idx = 0;
+    this.musicInterval = setInterval(() => {
+      this.playTone(notes[idx % notes.length], 1.1, 'sine', 0.022);
+      idx += 1;
+    }, 1200);
+  }
 }
 
 export const sfx = new SoundEffects();

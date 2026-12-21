@@ -15,6 +15,7 @@ export function createGameState() {
     thermopilePower: 0,
     batteryA: 0,
     batteryB: 100,
+    score: 0,
     health: 3,
     maxHealth: 3,
     stationCharged: false,

@@ -16,6 +16,7 @@ ctx.imageSmoothingEnabled = false;
 
 const hudBadge = document.querySelector('.hud-badge');
 const hudHealth = document.getElementById('hud-health');
+const hudScore = document.getElementById('hud-score');
 const hudTemp = document.getElementById('hud-temp');
 const hudBatA = document.getElementById('hud-bat-a');
 const hudBatB = document.getElementById('hud-bat-b');
@@ -29,6 +30,38 @@ const screenOverlay = document.getElementById('screen-overlay');
 const screenTitle = document.getElementById('screen-title');
 const screenSubtitle = document.getElementById('screen-subtitle');
 const screenActionBtn = document.getElementById('screen-action-btn');
+const screenRestartBtn = document.getElementById('screen-restart-btn');
+const levelSelectEl = document.getElementById('level-select');
+
+const SAVE_KEY = 'g1305_fjord_save';
+let saveData = { unlockedLevel: 1, highScore: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) saveData = { ...saveData, ...JSON.parse(raw) };
+} catch {}
+
+function persistSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch {}
+}
+
+function renderLevelSelect() {
+  levelSelectEl.innerHTML = '';
+  for (let lvl = 1; lvl <= 5; lvl += 1) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `level-btn${gameState.level === lvl ? ' active' : ''}`;
+    btn.textContent = lvl <= saveData.unlockedLevel ? `L${lvl}` : `L${lvl} 🔒`;
+    btn.disabled = lvl > saveData.unlockedLevel;
+    btn.addEventListener('click', () => {
+      gameState.level = lvl;
+      setupLevelEntities(lvl);
+      renderLevelSelect();
+    });
+    levelSelectEl.appendChild(btn);
+  }
+}
 
 const gameState = createGameState();
 const world = new FjordWorld();
@@ -138,27 +171,36 @@ const input = {
 
 function syncOverlay() {
   hudState.textContent = `STATE: ${gameState.mode}`;
+  levelSelectEl.classList.add('hidden');
+  screenRestartBtn.classList.add('hidden');
+
   if (gameState.mode === GameState.TITLE) {
     screenTitle.textContent = 'FJORD THERMOPILE';
     screenSubtitle.textContent =
-      'Traverse the frozen fjord, inspect the glacier floes, and keep the research station thermopile online.';
-    screenActionBtn.textContent = 'DEPLOY TO FJORD';
+      `Select a sector (High Score: ${saveData.highScore}). Move: A/D · Jump: Space/W · Dash: Shift · Interact: E`;
+    screenActionBtn.textContent = `DEPLOY TO LEVEL ${gameState.level}`;
+    renderLevelSelect();
+    levelSelectEl.classList.remove('hidden');
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.PAUSED) {
     screenTitle.textContent = 'SIMULATION PAUSED';
     screenSubtitle.textContent = 'Press P or click Resume to continue monitoring Outpost G1305.';
     screenActionBtn.textContent = 'RESUME';
+    screenRestartBtn.classList.remove('hidden');
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
-    screenTitle.textContent = `LEVEL ${gameState.level} COMPLETE`;
+    const isFinale = gameState.level >= 5;
+    screenTitle.textContent = isFinale ? 'EXPEDITION COMPLETE!' : `LEVEL ${gameState.level} COMPLETE`;
     const efficiencyNote =
       gameState.batteryA >= 85 && gameState.batteryB >= 60 ? ' [EFFICIENCY BONUS!]' : '';
     screenSubtitle.textContent =
-      (gameState.level === 1
-        ? 'Frozen Beginning cleared! Outpost G1305 thermal power is online and the auxiliary sector is open.'
-        : `Sector ${gameState.level} cleared! Dual-battery systems stabilized and all auxiliary doors unlocked.`) +
-      efficiencyNote;
-    screenActionBtn.textContent = `CONTINUE TO LEVEL ${gameState.level + 1}`;
+      (isFinale
+        ? `Outpost G1305 saved! Final Score: ${gameState.score} (Best: ${saveData.highScore}).`
+        : gameState.level === 1
+          ? 'Frozen Beginning cleared! Outpost G1305 thermal power is online.'
+          : `Sector ${gameState.level} cleared! Score: ${gameState.score}.`) + efficiencyNote;
+    screenActionBtn.textContent = isFinale ? 'PLAY AGAIN (L1)' : `CONTINUE TO LEVEL ${gameState.level + 1}`;
+    screenRestartBtn.classList.remove('hidden');
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.GAME_OVER) {
     screenTitle.textContent = 'OUTPOST SIGNAL LOST';
@@ -179,25 +221,39 @@ function togglePause() {
   syncOverlay();
 }
 
+function restartCurrentLevel(nextLevel = gameState.level) {
+  gameState.level = nextLevel;
+  gameState.thermopilePower = 0;
+  gameState.batteryA = 0;
+  gameState.batteryB = 100;
+  gameState.health = gameState.maxHealth;
+  gameState.stationCharged = false;
+  calvingEscapeActive = false;
+  calvingTimer = 0;
+  setupLevelEntities(gameState.level);
+  player.setCheckpoint(150, 440);
+  player.reset();
+  setGameMode(gameState, GameState.PLAYING);
+  syncOverlay();
+}
+
 screenActionBtn.addEventListener('click', () => {
+  sfx.startMusic();
   if (gameState.mode === GameState.TITLE || gameState.mode === GameState.PAUSED) {
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
-  } else if (gameState.mode === GameState.LEVEL_COMPLETE || gameState.mode === GameState.GAME_OVER) {
-    if (gameState.mode === GameState.LEVEL_COMPLETE) {
-      gameState.level += 1;
-    }
-    gameState.thermopilePower = 0;
-    gameState.batteryA = 0;
-    gameState.batteryB = 100;
-    gameState.health = gameState.maxHealth;
-    gameState.stationCharged = false;
-    setupLevelEntities(gameState.level);
-    player.setCheckpoint(150, 440);
-    player.reset();
-    setGameMode(gameState, GameState.PLAYING);
-    syncOverlay();
+  } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
+    const nextLvl = gameState.level >= 5 ? 1 : gameState.level + 1;
+    if (gameState.level >= 5) gameState.score = 0;
+    restartCurrentLevel(nextLvl);
+  } else if (gameState.mode === GameState.GAME_OVER) {
+    restartCurrentLevel(gameState.level);
   }
+});
+
+screenRestartBtn.addEventListener('click', () => {
+  sfx.startMusic();
+  restartCurrentLevel(gameState.level);
 });
 
 window.addEventListener('keydown', (e) => {
@@ -306,6 +362,7 @@ function gameLoop(now) {
           const gain = ember.config.energy;
           gameState.thermopilePower = Math.min(100, gameState.thermopilePower + gain);
           gameState.batteryA = Math.min(100, gameState.batteryA + gain);
+          gameState.score += gain * 10;
           tp.feedbackText = `+${gain}% ENERGY!`;
           tp.feedbackColor = '#fde047';
           tp.feedbackTimer = 1.8;
@@ -404,6 +461,10 @@ function gameLoop(now) {
       player.x + player.width > world.exitZone.x &&
       player.x < world.exitZone.x + world.exitZone.width
     ) {
+      gameState.score += 500 + (gameState.batteryA >= 85 && gameState.batteryB >= 60 ? 250 : 0);
+      saveData.unlockedLevel = Math.min(5, Math.max(saveData.unlockedLevel, gameState.level + 1));
+      saveData.highScore = Math.max(saveData.highScore, gameState.score);
+      persistSave();
       setGameMode(gameState, GameState.LEVEL_COMPLETE);
       sfx.playSuccess();
       syncOverlay();
@@ -467,6 +528,7 @@ function gameLoop(now) {
     const tempWave = -18.4 + Math.sin(gameState.elapsed * 0.25) * 0.6;
     hudTemp.textContent = `${tempWave.toFixed(1)}°C`;
     hudHealth.textContent = '♥'.repeat(gameState.health) + '♡'.repeat(gameState.maxHealth - gameState.health);
+    hudScore.textContent = `${gameState.score}`;
 
     const batAPct = Math.round(gameState.batteryA);
     const batBPct = Math.round(gameState.batteryB);

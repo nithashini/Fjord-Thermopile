@@ -229,3 +229,47 @@ body {
   transform: translateY(2px);
   box-shadow: 0 2px 0 #081824;
 }
+
+.pixel-btn.secondary {
+  background: #102a3c;
+  border-color: var(--ice-mid);
+}
+
+.screen-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.level-select {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.level-btn {
+  border: 1px solid var(--border-pixel);
+  background: #0a1826;
+  color: var(--ice-bright);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.level-btn.active {
+  border-color: var(--amber-warm);
+  color: var(--amber-warm);
+}
+
+.level-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hidden {
+  display: none !important;
+}
