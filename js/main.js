@@ -133,10 +133,13 @@ function syncOverlay() {
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
     screenTitle.textContent = `LEVEL ${gameState.level} COMPLETE`;
+    const efficiencyNote =
+      gameState.batteryA >= 85 && gameState.batteryB >= 60 ? ' [EFFICIENCY BONUS!]' : '';
     screenSubtitle.textContent =
-      gameState.level === 1
+      (gameState.level === 1
         ? 'Frozen Beginning cleared! Outpost G1305 thermal power is online and the auxiliary sector is open.'
-        : 'Battery Management cleared! Dual-battery systems stabilized and all auxiliary doors unlocked.';
+        : `Sector ${gameState.level} cleared! Dual-battery systems stabilized and all auxiliary doors unlocked.`) +
+      efficiencyNote;
     screenActionBtn.textContent = `CONTINUE TO LEVEL ${gameState.level + 1}`;
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.GAME_OVER) {
@@ -210,10 +213,10 @@ function gameLoop(now) {
   if (gameState.mode === GameState.PLAYING) {
     gameState.elapsed += dt;
     world.update(dt);
-    input.canDash = gameState.batteryB >= 22;
+    input.canDash = gameState.batteryB >= 30;
     player.update(input, dt);
     if (player.didDash) {
-      gameState.batteryB = Math.max(0, gameState.batteryB - 22);
+      gameState.batteryB = Math.max(0, gameState.batteryB - 30);
       sfx.playInteract();
     } else if (player.lowBatRejected) {
       sfx.playFail();
@@ -291,11 +294,12 @@ function gameLoop(now) {
       batACharging = true;
     }
 
-    // Battery B recharges from Battery A when available, or slowly passively
+    // Battery B recharges only at Thermal Energy Recovery Stations (Main Station or active Thermopiles)
     const prevBatB = gameState.batteryB;
-    if (gameState.batteryB < 100) {
-      const rechargeRate = gameState.batteryA > 15 ? 12 : 4;
-      gameState.batteryB = Math.min(100, gameState.batteryB + rechargeRate * dt);
+    const atRecoveryStation =
+      player.x < 360 || thermopiles.some((tp) => tp.state === 'active' && tp.isPlayerNear(player));
+    if (atRecoveryStation && gameState.batteryB < 100 && gameState.batteryA > 10) {
+      gameState.batteryB = Math.min(100, gameState.batteryB + 26 * dt);
     }
     const batBCharging = gameState.batteryB > prevBatB + 0.01;
 
