@@ -5,6 +5,7 @@ import { FjordWorld } from './world.js';
 import { SnowParticleSystem } from './particles.js';
 import { Player } from './player.js';
 import { ThermopileMachine } from './thermopile.js';
+import { EmberSource } from './embers.js';
 import { sfx } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -32,9 +33,29 @@ const snow = new SnowParticleSystem(120, canvas.width, canvas.height);
 const player = new Player(150, 440);
 gameState.thermopilePower = 0;
 
-const thermopiles = [
-  new ThermopileMachine('TP-01', 590, 480),
-];
+let thermopiles = [];
+let embers = [];
+
+function setupLevelEntities(level) {
+  world.loadLevel(level);
+  if (level === 2) {
+    thermopiles = [
+      new ThermopileMachine('TP-01', 595, 466),
+      new ThermopileMachine('TP-02', 1210, 406),
+      new ThermopileMachine('TP-03', 1620, 448),
+    ];
+    embers = [
+      new EmberSource(548, 500, 'minor'),
+      new EmberSource(1162, 440, 'standard'),
+      new EmberSource(1572, 482, 'intense'),
+    ];
+  } else {
+    thermopiles = [new ThermopileMachine('TP-01', 590, 480)];
+    embers = [new EmberSource(542, 514, 'standard')];
+  }
+}
+
+setupLevelEntities(1);
 
 const input = {
   left: false,
@@ -87,8 +108,7 @@ screenActionBtn.addEventListener('click', () => {
     gameState.batteryA = 0;
     gameState.batteryB = 100;
     gameState.stationCharged = false;
-    world.doorOpen = false;
-    thermopiles[0].state = 'idle';
+    setupLevelEntities(2);
     player.reset();
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
@@ -130,19 +150,33 @@ function gameLoop(now) {
     player.update(input, dt);
     if (player.didDash) {
       gameState.batteryB = Math.max(0, gameState.batteryB - 22);
+      sfx.playInteract();
+    } else if (player.lowBatRejected) {
+      sfx.playFail();
     }
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
 
     let activeCount = 0;
     let batACharging = false;
-    for (const tp of thermopiles) {
+    for (const ember of embers) {
+      ember.update(dt);
+    }
+
+    for (let i = 0; i < thermopiles.length; i++) {
+      const tp = thermopiles[i];
+      const ember = embers[i];
       tp.update(dt);
       if (input.interactPressed && tp.isPlayerNear(player)) {
         const result = tp.interact(sfx);
         player.triggerInteract();
-        if (result.aligned) {
-          gameState.thermopilePower = Math.min(100, gameState.thermopilePower + 25);
-          gameState.batteryA = Math.min(100, gameState.batteryA + 25);
+        if (result.aligned && ember && !ember.harvested) {
+          ember.harvested = true;
+          const gain = ember.config.energy;
+          gameState.thermopilePower = Math.min(100, gameState.thermopilePower + gain);
+          gameState.batteryA = Math.min(100, gameState.batteryA + gain);
+          tp.feedbackText = `+${gain}% ENERGY!`;
+          tp.feedbackColor = '#fde047';
+          tp.feedbackTimer = 1.8;
         }
       }
       if (tp.state === 'active') activeCount += 1;
@@ -172,7 +206,9 @@ function gameLoop(now) {
 
     // Step 5: Open auxiliary door
     const nearDoor = Math.abs(player.x + player.width / 2 - world.auxDoor.x) < 48;
-    if (input.interactPressed && nearDoor && gameState.stationCharged && !world.doorOpen) {
+    const requiredEnergy = gameState.level === 2 ? 80 : 50;
+    const canOpenDoor = gameState.level === 2 ? gameState.batteryA >= requiredEnergy : gameState.stationCharged;
+    if (input.interactPressed && nearDoor && canOpenDoor && !world.doorOpen) {
       world.doorOpen = true;
       player.triggerInteract();
       sfx.playSuccess();
@@ -190,19 +226,29 @@ function gameLoop(now) {
     }
 
     // Update tutorial objective indicator
-    const tp = thermopiles[0];
-    if (tp.state !== 'active' && player.x < 480) {
-      hudObjective.textContent = '1. Move across the ice platforms (A/D, Space) to the Thermopile';
-    } else if (tp.state !== 'active') {
-      hudObjective.textContent = '2. Press [E] at the Thermopile to align Hot Embers & Cold Glacier';
-    } else if (gameState.thermopilePower < 50) {
-      hudObjective.textContent = '3. Harvest Thermal Energy (wait for 50% charge)';
-    } else if (!gameState.stationCharged) {
-      hudObjective.textContent = '4. Return to the Main Station (left) & press [E] to charge power';
-    } else if (!world.doorOpen) {
-      hudObjective.textContent = '5. Go to the Auxiliary Door (right) & press [E] to open it';
+    if (gameState.level === 2) {
+      if (gameState.batteryA < 80) {
+        hudObjective.textContent = `LEVEL 2: Harvest tiered embers with [E] (${Math.round(gameState.batteryA)}/80% Energy)`;
+      } else if (!world.doorOpen) {
+        hudObjective.textContent = 'LEVEL 2: Energy sufficient! Press [E] at the Auxiliary Door to open it';
+      } else {
+        hudObjective.textContent = 'LEVEL 2: Reach the glowing EXIT beacon!';
+      }
     } else {
-      hudObjective.textContent = '6. Enter the glowing EXIT beacon to complete Level 1!';
+      const tp = thermopiles[0];
+      if (tp.state !== 'active' && player.x < 480) {
+        hudObjective.textContent = '1. Move across the ice platforms (A/D, Space) to the Thermopile';
+      } else if (tp.state !== 'active') {
+        hudObjective.textContent = '2. Press [E] at the Thermopile to align Hot Embers & Cold Glacier';
+      } else if (gameState.thermopilePower < 50) {
+        hudObjective.textContent = '3. Harvest Thermal Energy (wait for 50% charge)';
+      } else if (!gameState.stationCharged) {
+        hudObjective.textContent = '4. Return to the Main Station (left) & press [E] to charge power';
+      } else if (!world.doorOpen) {
+        hudObjective.textContent = '5. Go to the Auxiliary Door (right) & press [E] to open it';
+      } else {
+        hudObjective.textContent = '6. Enter the glowing EXIT beacon to complete Level 1!';
+      }
     }
 
     camera.follow(player, dt);
@@ -234,6 +280,9 @@ function gameLoop(now) {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   world.render(ctx, camera);
+  for (const ember of embers) {
+    ember.render(ctx, camera);
+  }
   for (const tp of thermopiles) {
     tp.render(ctx, camera, player);
   }

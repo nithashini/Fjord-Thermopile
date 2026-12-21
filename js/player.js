@@ -22,6 +22,7 @@ export class Player {
     this.jumpBufferTimer = 0;
     this.dashTimer = 0;
     this.dashCooldown = 0;
+    this.lowBatWarningTimer = 0;
     this.landTimer = 0;
     this.interactTimer = 0;
     this.animTimer = 0;
@@ -48,20 +49,32 @@ export class Player {
 
     // Dash cooldown & activation
     this.didDash = false;
+    this.lowBatRejected = false;
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
-    if (input.dashPressed && input.canDash !== false && this.dashCooldown <= 0 && this.dashTimer <= 0) {
-      this.dashTimer = 0.16;
-      this.dashCooldown = 0.55;
-      this.vx = this.facing * 520;
-      this.vy = 0;
-      this.didDash = true;
+    this.lowBatWarningTimer = Math.max(0, this.lowBatWarningTimer - dt);
+
+    if (input.dashPressed && this.dashCooldown <= 0 && this.dashTimer <= 0) {
+      if (input.canDash === false) {
+        this.lowBatWarningTimer = 0.85;
+        this.lowBatRejected = true;
+      } else {
+        this.dashTimer = 0.16;
+        this.dashCooldown = 0.55;
+        this.vx = this.facing * 520;
+        this.vy = 0;
+        this.didDash = true;
+      }
     }
 
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       this.vx = this.facing * 520;
       this.vy = 0;
-      this.dashTrail.push({ x: this.x, y: this.y, life: 0.16 });
+      this.dashTrail.push({ x: this.x, y: this.y, life: 0.22 });
+      // Smoothly transition back to normal max speed as dash ends
+      if (this.dashTimer === 0) {
+        this.vx = this.facing * 260;
+      }
     } else {
       const maxSpeed = 220;
       const accel = this.groundSurface === 'ice' ? 720 : 1550;
@@ -129,13 +142,16 @@ export class Player {
     const camX = camera.getRenderX();
     const camY = camera.getRenderY();
 
-    // Dash afterimages
+    // Blue speed trails
     for (const ghost of this.dashTrail) {
       const gx = Math.round(ghost.x - camX);
       const gy = Math.round(ghost.y - camY);
-      const alpha = (ghost.life / 0.16) * 0.45;
-      ctx.fillStyle = `rgba(103, 232, 249, ${alpha.toFixed(2)})`;
+      const ratio = ghost.life / 0.22;
+      ctx.fillStyle = `rgba(56, 189, 248, ${(ratio * 0.55).toFixed(2)})`;
       ctx.fillRect(gx + 2, gy + 4, 16, 24);
+      ctx.fillStyle = `rgba(186, 230, 253, ${(ratio * 0.8).toFixed(2)})`;
+      ctx.fillRect(gx - this.facing * 6, gy + 10, 10, 2);
+      ctx.fillRect(gx - this.facing * 10, gy + 18, 12, 2);
     }
 
     const rx = Math.round(this.x - camX);
@@ -188,5 +204,12 @@ export class Player {
     ctx.fillRect(visorX, ry + 3 + bob + squashY, 8, 5);
     ctx.fillStyle = anim === 'dash' ? '#ffffff' : '#67e8f9';
     ctx.fillRect(visorX + (this.facing > 0 ? 2 : 1), ry + 4 + bob + squashY, 5, 2);
+
+    if (this.lowBatWarningTimer > 0) {
+      ctx.fillStyle = '#ff6b6b';
+      ctx.font = 'bold 10px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOW BAT B!', rx + this.width / 2, ry - 8);
+    }
   }
 }

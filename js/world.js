@@ -5,20 +5,33 @@ export class FjordWorld {
     this.waterLevel = 572;
     this.time = 0;
 
-    this.staticPlatforms = [
-      // Left snowy shore & research station foundation
-      { x: 0, y: 500, width: 520, height: 180, type: 'snow', surface: 'snow' },
-      { x: 520, y: 524, width: 190, height: 156, type: 'ice', surface: 'ice' },
+    this.loadLevel(1);
+  }
 
-      // Elevated ice & rock ledges
-      { x: 250, y: 420, width: 120, height: 18, type: 'ice', surface: 'ice' },
-      { x: 760, y: 486, width: 160, height: 22, type: 'ice', surface: 'ice' },
-      { x: 960, y: 492, width: 460, height: 188, type: 'snow', surface: 'snow' },
-    ];
-
-    this.auxDoor = { x: 1130, y: 392, width: 22, height: 100, type: 'door', surface: 'snow' };
-    this.exitZone = { x: 1310, y: 432, width: 44, height: 60 };
+  loadLevel(level) {
     this.doorOpen = false;
+    if (level === 2) {
+      this.staticPlatforms = [
+        { x: 0, y: 500, width: 460, height: 180, type: 'snow', surface: 'snow' },
+        { x: 520, y: 510, width: 190, height: 170, type: 'ice', surface: 'ice' },
+        { x: 1120, y: 450, width: 220, height: 26, type: 'ice', surface: 'ice' },
+        { x: 1460, y: 492, width: 300, height: 188, type: 'snow', surface: 'snow' },
+        { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
+      ];
+      this.auxDoor = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.exitZone = { x: 2290, y: 412, width: 44, height: 60 };
+    } else {
+      this.staticPlatforms = [
+        { x: 0, y: 500, width: 520, height: 180, type: 'snow', surface: 'snow' },
+        { x: 520, y: 524, width: 190, height: 156, type: 'ice', surface: 'ice' },
+        { x: 250, y: 420, width: 120, height: 18, type: 'ice', surface: 'ice' },
+        { x: 760, y: 486, width: 160, height: 22, type: 'ice', surface: 'ice' },
+        { x: 960, y: 492, width: 460, height: 188, type: 'snow', surface: 'snow' },
+      ];
+      this.auxDoor = { x: 1130, y: 392, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.exitZone = { x: 1310, y: 432, width: 44, height: 60 };
+    }
+  }
 
     this.floes = [
       {
