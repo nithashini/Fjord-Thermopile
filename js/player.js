@@ -47,12 +47,14 @@ export class Player {
     this.interactTimer = Math.max(0, this.interactTimer - dt);
 
     // Dash cooldown & activation
+    this.didDash = false;
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
-    if (input.dashPressed && this.dashCooldown <= 0 && this.dashTimer <= 0) {
+    if (input.dashPressed && input.canDash !== false && this.dashCooldown <= 0 && this.dashTimer <= 0) {
       this.dashTimer = 0.16;
       this.dashCooldown = 0.55;
       this.vx = this.facing * 520;
       this.vy = 0;
+      this.didDash = true;
     }
 
     if (this.dashTimer > 0) {

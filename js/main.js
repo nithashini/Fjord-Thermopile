@@ -12,8 +12,12 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const hudTemp = document.getElementById('hud-temp');
-const hudPower = document.getElementById('hud-power');
-const energyMeterFill = document.getElementById('energy-meter-fill');
+const hudBatA = document.getElementById('hud-bat-a');
+const hudBatB = document.getElementById('hud-bat-b');
+const batAMeter = document.getElementById('bat-a-meter');
+const batBMeter = document.getElementById('bat-b-meter');
+const batAFill = document.getElementById('bat-a-fill');
+const batBFill = document.getElementById('bat-b-fill');
 const hudObjective = document.getElementById('hud-objective');
 const hudState = document.getElementById('hud-state');
 const screenOverlay = document.getElementById('screen-overlay');
@@ -80,6 +84,8 @@ screenActionBtn.addEventListener('click', () => {
   } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
     gameState.level = 2;
     gameState.thermopilePower = 0;
+    gameState.batteryA = 0;
+    gameState.batteryB = 100;
     gameState.stationCharged = false;
     world.doorOpen = false;
     thermopiles[0].state = 'idle';
@@ -120,10 +126,15 @@ function gameLoop(now) {
   if (gameState.mode === GameState.PLAYING) {
     gameState.elapsed += dt;
     world.update(dt);
+    input.canDash = gameState.batteryB >= 22;
     player.update(input, dt);
+    if (player.didDash) {
+      gameState.batteryB = Math.max(0, gameState.batteryB - 22);
+    }
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
 
     let activeCount = 0;
+    let batACharging = false;
     for (const tp of thermopiles) {
       tp.update(dt);
       if (input.interactPressed && tp.isPlayerNear(player)) {
@@ -131,6 +142,7 @@ function gameLoop(now) {
         player.triggerInteract();
         if (result.aligned) {
           gameState.thermopilePower = Math.min(100, gameState.thermopilePower + 25);
+          gameState.batteryA = Math.min(100, gameState.batteryA + 25);
         }
       }
       if (tp.state === 'active') activeCount += 1;
@@ -138,7 +150,17 @@ function gameLoop(now) {
 
     if (activeCount > 0) {
       gameState.thermopilePower = Math.min(100, gameState.thermopilePower + activeCount * 8 * dt);
+      gameState.batteryA = Math.min(100, gameState.batteryA + activeCount * 8 * dt);
+      batACharging = true;
     }
+
+    // Battery B recharges from Battery A when available, or slowly passively
+    const prevBatB = gameState.batteryB;
+    if (gameState.batteryB < 100) {
+      const rechargeRate = gameState.batteryA > 15 ? 12 : 4;
+      gameState.batteryB = Math.min(100, gameState.batteryB + rechargeRate * dt);
+    }
+    const batBCharging = gameState.batteryB > prevBatB + 0.01;
 
     // Step 4: Charge main thermal energy station
     const nearStation = Math.abs(player.x + player.width / 2 - 324) < 52 && player.y > 400;
@@ -188,9 +210,18 @@ function gameLoop(now) {
 
     const tempWave = -18.4 + Math.sin(gameState.elapsed * 0.25) * 0.6;
     hudTemp.textContent = `${tempWave.toFixed(1)}°C`;
-    const powerPct = Math.round(gameState.thermopilePower);
-    hudPower.textContent = `${powerPct}%`;
-    energyMeterFill.style.width = `${powerPct}%`;
+
+    const batAPct = Math.round(gameState.batteryA);
+    const batBPct = Math.round(gameState.batteryB);
+    hudBatA.textContent = `${batAPct}%`;
+    hudBatB.textContent = `${batBPct}%`;
+    batAFill.style.width = `${batAPct}%`;
+    batBFill.style.width = `${batBPct}%`;
+
+    batAMeter.classList.toggle('charging', batACharging && batAPct < 100);
+    batAMeter.classList.toggle('low-battery', batAPct < 25);
+    batBMeter.classList.toggle('charging', batBCharging && batBPct < 100);
+    batBMeter.classList.toggle('low-battery', batBPct < 25);
   } else {
     // Keep ambient snow & water alive on title screen
     world.update(dt * 0.4);

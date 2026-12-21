@@ -12,6 +12,8 @@ export function createGameState() {
     elapsed: 0,
     ambientTempC: -18.4,
     thermopilePower: 0,
+    batteryA: 0,
+    batteryB: 100,
     stationCharged: false,
     doorOpen: false,
   };

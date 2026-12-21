@@ -14,9 +14,15 @@
       <div class="hud-top-left">
         <div class="hud-badge">LEVEL 1 // FROZEN BEGINNING</div>
         <div class="hud-stat">TEMP: <span id="hud-temp">-18.4°C</span></div>
-        <div class="hud-stat">THERMOPILE: <span id="hud-power">0%</span></div>
-        <div class="energy-meter" aria-label="Thermal Energy Meter">
-          <div id="energy-meter-fill" class="energy-meter-fill"></div>
+        <div class="battery-group">
+          <div class="hud-stat">BAT A (MAIN): <span id="hud-bat-a">0%</span></div>
+          <div id="bat-a-meter" class="energy-meter" aria-label="Battery A Main Thermopile">
+            <div id="bat-a-fill" class="energy-meter-fill"></div>
+          </div>
+          <div class="hud-stat">BAT B (AUX/DASH): <span id="hud-bat-b">100%</span></div>
+          <div id="bat-b-meter" class="energy-meter" aria-label="Battery B Auxiliary Dash">
+            <div id="bat-b-fill" class="energy-meter-fill bat-b-fill"></div>
+          </div>
         </div>
       </div>
       <div class="hud-top-center">
