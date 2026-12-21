@@ -12,6 +12,7 @@ const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
+const hudBadge = document.querySelector('.hud-badge');
 const hudTemp = document.getElementById('hud-temp');
 const hudBatA = document.getElementById('hud-bat-a');
 const hudBatB = document.getElementById('hud-bat-b');
@@ -38,18 +39,19 @@ let embers = [];
 
 function setupLevelEntities(level) {
   world.loadLevel(level);
-  if (level === 2) {
+  if (level >= 2) {
+    hudBadge.textContent = `LEVEL ${level} // BATTERY MANAGEMENT`;
     thermopiles = [
       new ThermopileMachine('TP-01', 595, 466),
-      new ThermopileMachine('TP-02', 1210, 406),
-      new ThermopileMachine('TP-03', 1620, 448),
+      new ThermopileMachine('TP-02', 1350, 406),
     ];
     embers = [
       new EmberSource(548, 500, 'minor'),
-      new EmberSource(1162, 440, 'standard'),
-      new EmberSource(1572, 482, 'intense'),
+      new EmberSource(1302, 440, 'standard'),
+      new EmberSource(1660, 482, 'intense'),
     ];
   } else {
+    hudBadge.textContent = 'LEVEL 1 // FROZEN BEGINNING';
     thermopiles = [new ThermopileMachine('TP-01', 590, 480)];
     embers = [new EmberSource(542, 514, 'standard')];
   }
@@ -79,10 +81,12 @@ function syncOverlay() {
     screenActionBtn.textContent = 'RESUME';
     screenOverlay.classList.remove('hidden');
   } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
-    screenTitle.textContent = 'LEVEL 1 COMPLETE';
+    screenTitle.textContent = `LEVEL ${gameState.level} COMPLETE`;
     screenSubtitle.textContent =
-      'Frozen Beginning cleared! Outpost G1305 thermal power is online and the auxiliary sector is open.';
-    screenActionBtn.textContent = 'CONTINUE TO LEVEL 2';
+      gameState.level === 1
+        ? 'Frozen Beginning cleared! Outpost G1305 thermal power is online and the auxiliary sector is open.'
+        : 'Battery Management cleared! Dual-battery systems stabilized and all auxiliary doors unlocked.';
+    screenActionBtn.textContent = `CONTINUE TO LEVEL ${gameState.level + 1}`;
     screenOverlay.classList.remove('hidden');
   } else {
     screenOverlay.classList.add('hidden');
@@ -103,12 +107,12 @@ screenActionBtn.addEventListener('click', () => {
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
   } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
-    gameState.level = 2;
+    gameState.level += 1;
     gameState.thermopilePower = 0;
     gameState.batteryA = 0;
     gameState.batteryB = 100;
     gameState.stationCharged = false;
-    setupLevelEntities(2);
+    setupLevelEntities(gameState.level);
     player.reset();
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
@@ -204,19 +208,28 @@ function gameLoop(now) {
       sfx.playSuccess();
     }
 
-    // Step 5: Open auxiliary door
+    // Step 5: Open auxiliary doors
     const nearDoor = Math.abs(player.x + player.width / 2 - world.auxDoor.x) < 48;
-    const requiredEnergy = gameState.level === 2 ? 80 : 50;
-    const canOpenDoor = gameState.level === 2 ? gameState.batteryA >= requiredEnergy : gameState.stationCharged;
-    if (input.interactPressed && nearDoor && canOpenDoor && !world.doorOpen) {
+    const canOpenDoor1 = gameState.level >= 2 ? gameState.batteryA >= 40 : gameState.stationCharged;
+    if (input.interactPressed && nearDoor && canOpenDoor1 && !world.doorOpen) {
       world.doorOpen = true;
       player.triggerInteract();
       sfx.playSuccess();
     }
 
+    if (world.auxDoor2) {
+      const nearDoor2 = Math.abs(player.x + player.width / 2 - world.auxDoor2.x) < 48;
+      if (input.interactPressed && nearDoor2 && gameState.batteryA >= 80 && !world.door2Open) {
+        world.door2Open = true;
+        player.triggerInteract();
+        sfx.playSuccess();
+      }
+    }
+
     // Step 6: Reach exit
+    const allDoorsOpen = world.doorOpen && (!world.auxDoor2 || world.door2Open);
     if (
-      world.doorOpen &&
+      allDoorsOpen &&
       player.x + player.width > world.exitZone.x &&
       player.x < world.exitZone.x + world.exitZone.width
     ) {
@@ -226,13 +239,17 @@ function gameLoop(now) {
     }
 
     // Update tutorial objective indicator
-    if (gameState.level === 2) {
-      if (gameState.batteryA < 80) {
-        hudObjective.textContent = `LEVEL 2: Harvest tiered embers with [E] (${Math.round(gameState.batteryA)}/80% Energy)`;
+    if (gameState.level >= 2) {
+      if (gameState.batteryA < 40) {
+        hudObjective.textContent = `L${gameState.level}: Align TP-01 & Dash [Shift] across gaps (${Math.round(gameState.batteryA)}/40% Bat A)`;
       } else if (!world.doorOpen) {
-        hudObjective.textContent = 'LEVEL 2: Energy sufficient! Press [E] at the Auxiliary Door to open it';
+        hudObjective.textContent = `L${gameState.level}: Press [E] at Auxiliary Door 1 to unlock`;
+      } else if (gameState.batteryA < 80) {
+        hudObjective.textContent = `L${gameState.level}: Align TP-02 & harvest embers (${Math.round(gameState.batteryA)}/80% Bat A)`;
+      } else if (!world.door2Open) {
+        hudObjective.textContent = `L${gameState.level}: Press [E] at Auxiliary Door 2 to unlock`;
       } else {
-        hudObjective.textContent = 'LEVEL 2: Reach the glowing EXIT beacon!';
+        hudObjective.textContent = `L${gameState.level}: Enter the glowing EXIT beacon!`;
       }
     } else {
       const tp = thermopiles[0];

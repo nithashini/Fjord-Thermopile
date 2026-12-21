@@ -10,15 +10,20 @@ export class FjordWorld {
 
   loadLevel(level) {
     this.doorOpen = false;
-    if (level === 2) {
+    this.door2Open = false;
+    if (level >= 2) {
       this.staticPlatforms = [
-        { x: 0, y: 500, width: 460, height: 180, type: 'snow', surface: 'snow' },
+        { x: 0, y: 500, width: 420, height: 180, type: 'snow', surface: 'snow' },
         { x: 520, y: 510, width: 190, height: 170, type: 'ice', surface: 'ice' },
-        { x: 1120, y: 450, width: 220, height: 26, type: 'ice', surface: 'ice' },
-        { x: 1460, y: 492, width: 300, height: 188, type: 'snow', surface: 'snow' },
-        { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
+        // Wide dash gap between 710 and 960
+        { x: 960, y: 486, width: 220, height: 194, type: 'snow', surface: 'snow' },
+        { x: 1280, y: 450, width: 200, height: 26, type: 'ice', surface: 'ice' },
+        { x: 1580, y: 492, width: 260, height: 188, type: 'snow', surface: 'snow' },
+        // Second dash gap to eastern shelf
+        { x: 2020, y: 472, width: 380, height: 208, type: 'snow', surface: 'snow' },
       ];
-      this.auxDoor = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor = { x: 1120, y: 386, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor2 = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
       this.exitZone = { x: 2290, y: 412, width: 44, height: 60 };
     } else {
       this.staticPlatforms = [
@@ -29,6 +34,7 @@ export class FjordWorld {
         { x: 960, y: 492, width: 460, height: 188, type: 'snow', surface: 'snow' },
       ];
       this.auxDoor = { x: 1130, y: 392, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor2 = null;
       this.exitZone = { x: 1310, y: 432, width: 44, height: 60 };
     }
   }
@@ -76,6 +82,9 @@ export class FjordWorld {
     const list = [...this.staticPlatforms, ...this.floes];
     if (!this.doorOpen) {
       list.push(this.auxDoor);
+    }
+    if (this.auxDoor2 && !this.door2Open) {
+      list.push(this.auxDoor2);
     }
     return list;
   }
@@ -257,6 +266,20 @@ export class FjordWorld {
     } else {
       ctx.fillStyle = '#2ecc71';
       ctx.fillRect(dx + 6, dy - 14, 10, 12);
+    }
+
+    if (this.auxDoor2) {
+      const dx2 = this.auxDoor2.x - camX;
+      const dy2 = this.auxDoor2.y - camY;
+      if (!this.door2Open) {
+        ctx.fillStyle = '#2c3e50';
+        ctx.fillRect(dx2, dy2, this.auxDoor2.width, this.auxDoor2.height);
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(dx2 + 6, dy2 + 40, 10, 16);
+      } else {
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(dx2 + 6, dy2 - 14, 10, 12);
+      }
     }
 
     // Exit beacon
