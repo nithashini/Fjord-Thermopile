@@ -389,7 +389,21 @@ function gameLoop(now) {
     }
 
     // Update tutorial objective indicator
-    if (gameState.level >= 3) {
+    if (gameState.level >= 5) {
+      const activeTP = thermopiles.filter((t) => t.state === 'active').length;
+      const doorsOpenCount = (world.doorOpen ? 1 : 0) + (world.door2Open ? 1 : 0) + (world.door3Open ? 1 : 0);
+      if (!world.doorOpen && gameState.batteryA < 40) {
+        hudObjective.textContent = `FINALE: Align TP-01 & harvest 40% Bat A [TP ${activeTP}/3 · Doors ${doorsOpenCount}/3]`;
+      } else if (!world.doorOpen) {
+        hudObjective.textContent = `FINALE: Hit [E] SW1 & dash through Door 1 (${world.doorTimer.toFixed(1)}s)`;
+      } else if (!world.door2Open) {
+        hudObjective.textContent = `FINALE: Align TP-02 + 65% Bat A for Door 2 [TP ${activeTP}/3 · Doors ${doorsOpenCount}/3]`;
+      } else if (!world.door3Open) {
+        hudObjective.textContent = `FINALE: Align TP-03 (85% Bat A) & hit [E] SW2 [TP ${activeTP}/3]`;
+      } else {
+        hudObjective.textContent = `FINALE: Reach the Final Research Station EXIT! (${world.door3Timer.toFixed(1)}s)`;
+      }
+    } else if (gameState.level >= 3) {
       if (gameState.batteryA < 40) {
         hudObjective.textContent = `L${gameState.level}: Harvest 40% Bat A, then hit [E] SW1 & dash through Door 1`;
       } else if (!world.door2Open) {
