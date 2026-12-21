@@ -4,6 +4,8 @@ import { stepEntityPhysics } from './physics.js';
 import { FjordWorld } from './world.js';
 import { SnowParticleSystem } from './particles.js';
 import { Player } from './player.js';
+import { ThermopileMachine } from './thermopile.js';
+import { sfx } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -11,6 +13,7 @@ ctx.imageSmoothingEnabled = false;
 
 const hudTemp = document.getElementById('hud-temp');
 const hudPower = document.getElementById('hud-power');
+const energyMeterFill = document.getElementById('energy-meter-fill');
 const hudState = document.getElementById('hud-state');
 const screenOverlay = document.getElementById('screen-overlay');
 const screenTitle = document.getElementById('screen-title');
@@ -22,6 +25,13 @@ const world = new FjordWorld();
 const camera = new Camera(canvas.width, canvas.height, world.width, world.height);
 const snow = new SnowParticleSystem(120, canvas.width, canvas.height);
 const player = new Player(150, 440);
+gameState.thermopilePower = 0;
+
+const thermopiles = [
+  new ThermopileMachine('TP-01', 590, 480),
+  new ThermopileMachine('TP-02', 1250, 386),
+  new ThermopileMachine('TP-03', 2175, 428),
+];
 
 const input = {
   left: false,
@@ -99,10 +109,21 @@ function gameLoop(now) {
     player.update(input, dt);
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
 
-    const nearThermopile = Math.abs(player.x + player.width / 2 - 324) < 48 && player.y > 400;
-    if (input.interactPressed && nearThermopile) {
-      player.triggerInteract();
-      gameState.thermopilePower = Math.min(100, gameState.thermopilePower + 10);
+    let activeCount = 0;
+    for (const tp of thermopiles) {
+      tp.update(dt);
+      if (input.interactPressed && tp.isPlayerNear(player)) {
+        const result = tp.interact(sfx);
+        player.triggerInteract();
+        if (result.aligned) {
+          gameState.thermopilePower = Math.min(100, gameState.thermopilePower + 25);
+        }
+      }
+      if (tp.state === 'active') activeCount += 1;
+    }
+
+    if (activeCount > 0) {
+      gameState.thermopilePower = Math.min(100, gameState.thermopilePower + activeCount * 2.2 * dt);
     }
 
     camera.follow(player, dt);
@@ -110,7 +131,9 @@ function gameLoop(now) {
 
     const tempWave = -18.4 + Math.sin(gameState.elapsed * 0.25) * 0.6;
     hudTemp.textContent = `${tempWave.toFixed(1)}°C`;
-    hudPower.textContent = `${Math.round(gameState.thermopilePower)}%`;
+    const powerPct = Math.round(gameState.thermopilePower);
+    hudPower.textContent = `${powerPct}%`;
+    energyMeterFill.style.width = `${powerPct}%`;
   } else {
     // Keep ambient snow & water alive on title screen
     world.update(dt * 0.4);
@@ -123,24 +146,11 @@ function gameLoop(now) {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   world.render(ctx, camera);
+  for (const tp of thermopiles) {
+    tp.render(ctx, camera, player);
+  }
   player.render(ctx, camera);
   snow.render(ctx);
-
-  if (gameState.mode === GameState.PLAYING) {
-    const nearThermopile = Math.abs(player.x + player.width / 2 - 324) < 48 && player.y > 400;
-    if (nearThermopile) {
-      const px = Math.round(324 - camera.getRenderX());
-      const py = Math.round(406 - camera.getRenderY());
-      ctx.fillStyle = 'rgba(7, 19, 31, 0.85)';
-      ctx.fillRect(px - 62, py - 14, 124, 18);
-      ctx.strokeStyle = '#7ec8e3';
-      ctx.strokeRect(px - 62, py - 14, 124, 18);
-      ctx.fillStyle = '#ffb347';
-      ctx.font = 'bold 10px "Courier New", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('[E] THERMOPILE', px, py - 2);
-    }
-  }
 
   requestAnimationFrame(gameLoop);
 }

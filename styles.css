@@ -96,6 +96,22 @@ body {
   font-size: 11px;
 }
 
+.energy-meter {
+  width: 170px;
+  height: 10px;
+  background: rgba(7, 19, 31, 0.85);
+  border: 1px solid var(--border-pixel);
+  margin-top: 2px;
+  overflow: hidden;
+}
+
+.energy-meter-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8 0%, #fb923c 60%, #fde047 100%);
+  transition: width 0.18s ease-out;
+}
+
 .screen-overlay {
   position: absolute;
   inset: 0;
