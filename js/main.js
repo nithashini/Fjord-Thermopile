@@ -6,6 +6,7 @@ import { SnowParticleSystem } from './particles.js';
 import { Player } from './player.js';
 import { ThermopileMachine } from './thermopile.js';
 import { EmberSource } from './embers.js';
+import { CalvingIceberg } from './icebergs.js';
 import { sfx } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -36,6 +37,7 @@ gameState.thermopilePower = 0;
 
 let thermopiles = [];
 let embers = [];
+let icebergs = [];
 
 function setupLevelEntities(level) {
   world.loadLevel(level);
@@ -50,10 +52,17 @@ function setupLevelEntities(level) {
       new EmberSource(1302, 440, 'standard'),
       new EmberSource(1660, 482, 'intense'),
     ];
+    icebergs = [
+      new CalvingIceberg({ x: 780, y: 440, pattern: 'vertical', minY: 360, maxY: 500, speed: 75 }),
+      new CalvingIceberg({ x: 1180, y: 390, pattern: 'patrol', minX: 1160, maxX: 1320, speed: 60 }),
+      new CalvingIceberg({ x: 1860, y: 440, pattern: 'horizontal', minX: 1820, maxX: 2010, speed: 85 }),
+      new CalvingIceberg({ x: 1500, y: 410, pattern: 'random', minX: 1460, maxX: 1620, minY: 360, maxY: 450, speed: 55 }),
+    ];
   } else {
     hudBadge.textContent = 'LEVEL 1 // FROZEN BEGINNING';
     thermopiles = [new ThermopileMachine('TP-01', 590, 480)];
     embers = [new EmberSource(542, 514, 'standard')];
+    icebergs = [];
   }
 }
 
@@ -164,6 +173,15 @@ function gameLoop(now) {
     let batACharging = false;
     for (const ember of embers) {
       ember.update(dt);
+    }
+
+    for (const berg of icebergs) {
+      berg.update(dt);
+      if (berg.checkCollision(player)) {
+        sfx.playFail();
+        player.respawn();
+        break;
+      }
     }
 
     for (let i = 0; i < thermopiles.length; i++) {
@@ -302,6 +320,9 @@ function gameLoop(now) {
   }
   for (const tp of thermopiles) {
     tp.render(ctx, camera, player);
+  }
+  for (const berg of icebergs) {
+    berg.render(ctx, camera);
   }
   player.render(ctx, camera);
   snow.render(ctx);
