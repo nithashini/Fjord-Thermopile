@@ -7,6 +7,7 @@ import { Player } from './player.js';
 import { ThermopileMachine } from './thermopile.js';
 import { EmberSource } from './embers.js';
 import { CalvingIceberg } from './icebergs.js';
+import { FallingIceFragment, UnsafePlatformZone } from './hazards.js';
 import { sfx } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -14,6 +15,7 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const hudBadge = document.querySelector('.hud-badge');
+const hudHealth = document.getElementById('hud-health');
 const hudTemp = document.getElementById('hud-temp');
 const hudBatA = document.getElementById('hud-bat-a');
 const hudBatB = document.getElementById('hud-bat-b');
@@ -38,6 +40,23 @@ gameState.thermopilePower = 0;
 let thermopiles = [];
 let embers = [];
 let icebergs = [];
+let fallingFragments = [];
+let unsafeZones = [];
+let hazardFlashTimer = 0;
+let shakeTimer = 0;
+
+function damagePlayer() {
+  sfx.playFail();
+  hazardFlashTimer = 0.25;
+  shakeTimer = 0.22;
+  gameState.health = Math.max(0, gameState.health - 1);
+  if (gameState.health <= 0) {
+    setGameMode(gameState, GameState.GAME_OVER);
+    syncOverlay();
+  } else {
+    player.respawn();
+  }
+}
 
 function setupLevelEntities(level) {
   world.loadLevel(level);
@@ -58,11 +77,21 @@ function setupLevelEntities(level) {
       new CalvingIceberg({ x: 1860, y: 440, pattern: 'horizontal', minX: 1820, maxX: 2010, speed: 85 }),
       new CalvingIceberg({ x: 1500, y: 410, pattern: 'random', minX: 1460, maxX: 1620, minY: 360, maxY: 450, speed: 55 }),
     ];
+    fallingFragments = [
+      new FallingIceFragment(640, 120, 4.0),
+      new FallingIceFragment(1380, 120, 3.6),
+    ];
+    unsafeZones = [
+      new UnsafePlatformZone(1010, 486, 70),
+      new UnsafePlatformZone(1620, 492, 76),
+    ];
   } else {
     hudBadge.textContent = 'LEVEL 1 // FROZEN BEGINNING';
     thermopiles = [new ThermopileMachine('TP-01', 590, 480)];
     embers = [new EmberSource(542, 514, 'standard')];
     icebergs = [];
+    fallingFragments = [];
+    unsafeZones = [];
   }
 }
 
@@ -97,6 +126,11 @@ function syncOverlay() {
         : 'Battery Management cleared! Dual-battery systems stabilized and all auxiliary doors unlocked.';
     screenActionBtn.textContent = `CONTINUE TO LEVEL ${gameState.level + 1}`;
     screenOverlay.classList.remove('hidden');
+  } else if (gameState.mode === GameState.GAME_OVER) {
+    screenTitle.textContent = 'OUTPOST SIGNAL LOST';
+    screenSubtitle.textContent = 'The freezing fjord claimed your suit. Re-deploy to retry the sector.';
+    screenActionBtn.textContent = 'RETRY LEVEL';
+    screenOverlay.classList.remove('hidden');
   } else {
     screenOverlay.classList.add('hidden');
   }
@@ -115,13 +149,17 @@ screenActionBtn.addEventListener('click', () => {
   if (gameState.mode === GameState.TITLE || gameState.mode === GameState.PAUSED) {
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
-  } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
-    gameState.level += 1;
+  } else if (gameState.mode === GameState.LEVEL_COMPLETE || gameState.mode === GameState.GAME_OVER) {
+    if (gameState.mode === GameState.LEVEL_COMPLETE) {
+      gameState.level += 1;
+    }
     gameState.thermopilePower = 0;
     gameState.batteryA = 0;
     gameState.batteryB = 100;
+    gameState.health = gameState.maxHealth;
     gameState.stationCharged = false;
     setupLevelEntities(gameState.level);
+    player.setCheckpoint(150, 440);
     player.reset();
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
@@ -169,6 +207,16 @@ function gameLoop(now) {
     }
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
 
+    // Update checkpoints
+    if (player.onGround && player.x > 960 && player.spawnX < 960) {
+      player.setCheckpoint(990, 420);
+    }
+
+    // Freezing water fall check
+    if (player.y + player.height > world.waterLevel + 18) {
+      damagePlayer();
+    }
+
     let activeCount = 0;
     let batACharging = false;
     for (const ember of embers) {
@@ -178,11 +226,29 @@ function gameLoop(now) {
     for (const berg of icebergs) {
       berg.update(dt);
       if (berg.checkCollision(player)) {
-        sfx.playFail();
-        player.respawn();
+        damagePlayer();
         break;
       }
     }
+
+    for (const frag of fallingFragments) {
+      frag.update(dt, world.waterLevel);
+      if (frag.checkCollision(player)) {
+        damagePlayer();
+        break;
+      }
+    }
+
+    for (const zone of unsafeZones) {
+      zone.update(dt);
+      if (zone.checkCollision(player)) {
+        damagePlayer();
+        break;
+      }
+    }
+
+    hazardFlashTimer = Math.max(0, hazardFlashTimer - dt);
+    shakeTimer = Math.max(0, shakeTimer - dt);
 
     for (let i = 0; i < thermopiles.length; i++) {
       const tp = thermopiles[i];
@@ -291,6 +357,7 @@ function gameLoop(now) {
 
     const tempWave = -18.4 + Math.sin(gameState.elapsed * 0.25) * 0.6;
     hudTemp.textContent = `${tempWave.toFixed(1)}°C`;
+    hudHealth.textContent = '♥'.repeat(gameState.health) + '♡'.repeat(gameState.maxHealth - gameState.health);
 
     const batAPct = Math.round(gameState.batteryA);
     const batBPct = Math.round(gameState.batteryB);
@@ -314,7 +381,16 @@ function gameLoop(now) {
   input.interactPressed = false;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  if (shakeTimer > 0) {
+    const sx = Math.round((Math.random() - 0.5) * 8);
+    const sy = Math.round((Math.random() - 0.5) * 8);
+    ctx.translate(sx, sy);
+  }
   world.render(ctx, camera);
+  for (const zone of unsafeZones) {
+    zone.render(ctx, camera);
+  }
   for (const ember of embers) {
     ember.render(ctx, camera);
   }
@@ -324,8 +400,17 @@ function gameLoop(now) {
   for (const berg of icebergs) {
     berg.render(ctx, camera);
   }
+  for (const frag of fallingFragments) {
+    frag.render(ctx, camera);
+  }
   player.render(ctx, camera);
   snow.render(ctx);
+  ctx.restore();
+
+  if (hazardFlashTimer > 0) {
+    ctx.fillStyle = `rgba(239, 68, 68, ${(hazardFlashTimer * 1.4).toFixed(2)})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
   requestAnimationFrame(gameLoop);
 }

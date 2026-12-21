@@ -3,6 +3,7 @@ export const GameState = {
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+  GAME_OVER: 'GAME_OVER',
 };
 
 export function createGameState() {
@@ -14,6 +15,8 @@ export function createGameState() {
     thermopilePower: 0,
     batteryA: 0,
     batteryB: 100,
+    health: 3,
+    maxHealth: 3,
     stationCharged: false,
     doorOpen: false,
   };

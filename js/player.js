@@ -30,7 +30,17 @@ export class Player {
   }
 
   respawn() {
-    this.reset();
+    this.x = this.spawnX;
+    this.y = this.spawnY;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = false;
+    this.dashTimer = 0;
+  }
+
+  setCheckpoint(x, y) {
+    this.spawnX = x;
+    this.spawnY = y;
   }
 
   update(input, dt) {
