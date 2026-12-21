@@ -63,11 +63,13 @@ function setupLevelEntities(level) {
   snow.setStorm(level >= 4);
   if (level >= 2) {
     hudBadge.textContent =
-      level >= 4
-        ? `LEVEL ${level} // FROZEN FJORD SURVIVAL`
-        : level >= 3
-          ? `LEVEL ${level} // ICEBERG DANGER ZONE`
-          : `LEVEL ${level} // BATTERY MANAGEMENT`;
+      level >= 5
+        ? `LEVEL ${level} // GREAT CALVING FINALE`
+        : level >= 4
+          ? `LEVEL ${level} // FROZEN FJORD SURVIVAL`
+          : level >= 3
+            ? `LEVEL ${level} // ICEBERG DANGER ZONE`
+            : `LEVEL ${level} // BATTERY MANAGEMENT`;
     thermopiles =
       level >= 3
         ? [
@@ -84,12 +86,20 @@ function setupLevelEntities(level) {
       new EmberSource(1302, 440, 'standard'),
       new EmberSource(1660, 482, 'intense'),
     ];
-    icebergs = [
-      new CalvingIceberg({ x: 780, y: 440, pattern: 'vertical', minY: 360, maxY: 500, speed: 75 }),
-      new CalvingIceberg({ x: 1180, y: 390, pattern: 'patrol', minX: 1160, maxX: 1320, speed: 60 }),
-      new CalvingIceberg({ x: 1860, y: 440, pattern: 'horizontal', minX: 1820, maxX: 2010, speed: 85 }),
-      new CalvingIceberg({ x: 1500, y: 410, pattern: 'random', minX: 1460, maxX: 1620, minY: 360, maxY: 450, speed: 55 }),
-    ];
+    icebergs =
+      level >= 5
+        ? [
+            new CalvingIceberg({ x: 780, y: 430, width: 64, height: 84, pattern: 'vertical', minY: 340, maxY: 500, speed: 90 }),
+            new CalvingIceberg({ x: 1180, y: 380, width: 64, height: 84, pattern: 'patrol', minX: 1150, maxX: 1340, speed: 75 }),
+            new CalvingIceberg({ x: 1860, y: 430, width: 64, height: 84, pattern: 'horizontal', minX: 1820, maxX: 2020, speed: 95 }),
+            new CalvingIceberg({ x: 1500, y: 400, width: 58, height: 76, pattern: 'random', minX: 1450, maxX: 1620, minY: 350, maxY: 455, speed: 68 }),
+          ]
+        : [
+            new CalvingIceberg({ x: 780, y: 440, pattern: 'vertical', minY: 360, maxY: 500, speed: 75 }),
+            new CalvingIceberg({ x: 1180, y: 390, pattern: 'patrol', minX: 1160, maxX: 1320, speed: 60 }),
+            new CalvingIceberg({ x: 1860, y: 440, pattern: 'horizontal', minX: 1820, maxX: 2010, speed: 85 }),
+            new CalvingIceberg({ x: 1500, y: 410, pattern: 'random', minX: 1460, maxX: 1620, minY: 360, maxY: 450, speed: 55 }),
+          ];
     fallingFragments = [
       new FallingIceFragment(640, 120, 4.0),
       new FallingIceFragment(1380, 120, 3.6),

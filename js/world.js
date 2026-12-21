@@ -17,7 +17,27 @@ export class FjordWorld {
     this.door2Timer = 0;
     this.door3Timer = 0;
     this.switches = [];
-    if (level >= 4) {
+    if (level >= 5) {
+      this.staticPlatforms = [
+        { x: 0, y: 500, width: 340, height: 180, type: 'snow', surface: 'snow' },
+        // Narrow suspended glacier pathways
+        { x: 430, y: 485, width: 80, height: 16, type: 'ice', surface: 'ice' },
+        { x: 590, y: 455, width: 85, height: 16, type: 'ice', surface: 'ice' },
+        { x: 760, y: 480, width: 80, height: 16, type: 'ice', surface: 'ice' },
+        { x: 960, y: 486, width: 240, height: 194, type: 'snow', surface: 'snow' },
+        { x: 1300, y: 440, width: 260, height: 22, type: 'ice', surface: 'ice' },
+        { x: 1620, y: 492, width: 250, height: 188, type: 'snow', surface: 'snow' },
+        { x: 2040, y: 468, width: 360, height: 212, type: 'snow', surface: 'snow' },
+      ];
+      this.auxDoor = { x: 1160, y: 386, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor2 = { x: 1530, y: 340, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor3 = { x: 2140, y: 368, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.exitZone = { x: 2290, y: 408, width: 44, height: 60 };
+      this.switches = [
+        { id: 1, x: 1040, y: 454, width: 20, height: 32, doorIndex: 1, duration: 6.5, reqEnergy: 40 },
+        { id: 2, x: 1790, y: 460, width: 20, height: 32, doorIndex: 3, duration: 6.0, reqEnergy: 85 },
+      ];
+    } else if (level >= 4) {
       this.staticPlatforms = [
         { x: 0, y: 500, width: 380, height: 180, type: 'snow', surface: 'snow' },
         // Narrow ice bridges
@@ -161,7 +181,12 @@ export class FjordWorld {
 
   drawSky(ctx, viewW, viewH) {
     const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-    if (this.level >= 4) {
+    if (this.level >= 5) {
+      grad.addColorStop(0, '#02040c');
+      grad.addColorStop(0.45, '#0b1833');
+      grad.addColorStop(0.8, '#143052');
+      grad.addColorStop(1, '#1e466e');
+    } else if (this.level >= 4) {
       grad.addColorStop(0, '#050816');
       grad.addColorStop(0.45, '#131b3a');
       grad.addColorStop(0.8, '#233159');
@@ -176,10 +201,15 @@ export class FjordWorld {
     ctx.fillRect(0, 0, viewW, viewH);
 
     // Subtle aurora band
-    ctx.fillStyle = this.level >= 4 ? 'rgba(217, 70, 239, 0.1)' : 'rgba(92, 225, 200, 0.08)';
+    ctx.fillStyle =
+      this.level >= 5
+        ? 'rgba(52, 211, 153, 0.14)'
+        : this.level >= 4
+          ? 'rgba(217, 70, 239, 0.1)'
+          : 'rgba(92, 225, 200, 0.08)';
     for (let x = 0; x < viewW; x += 8) {
       const wave = Math.sin(x * 0.014 + this.time * 0.6) * 14;
-      ctx.fillRect(x, 62 + wave, 8, 28);
+      ctx.fillRect(x, 62 + wave, 8, this.level >= 5 ? 42 : 28);
     }
 
     // Crisp pixel stars
