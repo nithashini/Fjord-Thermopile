@@ -18,10 +18,15 @@ export class SnowParticleSystem {
     };
   }
 
+  setStorm(active) {
+    this.storm = active;
+  }
+
   update(dt, time) {
+    const mult = this.storm ? 2.1 : 1;
     for (const p of this.particles) {
-      p.y += p.speedY * dt;
-      p.x += (p.driftX + Math.sin(time * 1.5 + p.wobblePhase) * 8) * dt;
+      p.y += p.speedY * mult * dt;
+      p.x += (p.driftX * (this.storm ? 2.6 : 1) + Math.sin(time * 1.5 + p.wobblePhase) * 8) * dt;
 
       if (p.y > this.viewHeight + 6) {
         p.y = -4;

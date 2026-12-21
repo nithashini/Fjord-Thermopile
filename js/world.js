@@ -9,12 +9,32 @@ export class FjordWorld {
   }
 
   loadLevel(level) {
+    this.level = level;
     this.doorOpen = false;
     this.door2Open = false;
     this.doorTimer = 0;
     this.door2Timer = 0;
     this.switches = [];
-    if (level >= 2) {
+    if (level >= 4) {
+      this.staticPlatforms = [
+        { x: 0, y: 500, width: 380, height: 180, type: 'snow', surface: 'snow' },
+        // Narrow ice bridges
+        { x: 470, y: 490, width: 95, height: 16, type: 'ice', surface: 'ice' },
+        { x: 640, y: 470, width: 110, height: 16, type: 'ice', surface: 'ice' },
+        { x: 840, y: 490, width: 90, height: 16, type: 'ice', surface: 'ice' },
+        { x: 1020, y: 486, width: 200, height: 194, type: 'snow', surface: 'snow' },
+        { x: 1320, y: 445, width: 170, height: 22, type: 'ice', surface: 'ice' },
+        { x: 1580, y: 492, width: 280, height: 188, type: 'snow', surface: 'snow' },
+        { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
+      ];
+      this.auxDoor = { x: 1160, y: 386, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor2 = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.exitZone = { x: 2290, y: 412, width: 44, height: 60 };
+      this.switches = [
+        { id: 1, x: 1050, y: 454, width: 20, height: 32, doorIndex: 1, duration: 7.0, reqEnergy: 40 },
+        { id: 2, x: 1780, y: 460, width: 20, height: 32, doorIndex: 2, duration: 6.0, reqEnergy: 75 },
+      ];
+    } else if (level >= 2) {
       this.staticPlatforms = [
         { x: 0, y: 500, width: 420, height: 180, type: 'snow', surface: 'snow' },
         { x: 520, y: 510, width: 190, height: 170, type: 'ice', surface: 'ice' },
@@ -134,15 +154,22 @@ export class FjordWorld {
 
   drawSky(ctx, viewW, viewH) {
     const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-    grad.addColorStop(0, '#071423');
-    grad.addColorStop(0.45, '#102a43');
-    grad.addColorStop(0.8, '#1d4968');
-    grad.addColorStop(1, '#2b6684');
+    if (this.level >= 4) {
+      grad.addColorStop(0, '#050816');
+      grad.addColorStop(0.45, '#131b3a');
+      grad.addColorStop(0.8, '#233159');
+      grad.addColorStop(1, '#2f4b73');
+    } else {
+      grad.addColorStop(0, '#071423');
+      grad.addColorStop(0.45, '#102a43');
+      grad.addColorStop(0.8, '#1d4968');
+      grad.addColorStop(1, '#2b6684');
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, viewW, viewH);
 
     // Subtle aurora band
-    ctx.fillStyle = 'rgba(92, 225, 200, 0.08)';
+    ctx.fillStyle = this.level >= 4 ? 'rgba(217, 70, 239, 0.1)' : 'rgba(92, 225, 200, 0.08)';
     for (let x = 0; x < viewW; x += 8) {
       const wave = Math.sin(x * 0.014 + this.time * 0.6) * 14;
       ctx.fillRect(x, 62 + wave, 8, 28);
@@ -259,6 +286,19 @@ export class FjordWorld {
     ctx.fillRect(tx + 12, ty - 58, 20, 38);
     ctx.fillStyle = '#fff0b3';
     ctx.fillRect(tx + 16, ty - 50, 12, 22);
+
+    // Secondary Eastern Relay Station in Level 4+
+    if (this.level >= 4) {
+      const rx = 1650 - camX;
+      const ry = 492 - camY;
+      ctx.fillStyle = '#243b4f';
+      ctx.fillRect(rx, ry - 70, 110, 70);
+      ctx.fillStyle = '#ffbe55';
+      ctx.fillRect(rx + 18, ry - 52, 22, 18);
+      ctx.fillRect(rx + 56, ry - 52, 22, 18);
+      ctx.fillStyle = '#e5f6ff';
+      ctx.fillRect(rx - 4, ry - 76, 118, 6);
+    }
   }
 
   drawCoolingEmbers(ctx, camX, camY) {

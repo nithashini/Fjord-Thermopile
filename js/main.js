@@ -60,9 +60,14 @@ function damagePlayer() {
 
 function setupLevelEntities(level) {
   world.loadLevel(level);
+  snow.setStorm(level >= 4);
   if (level >= 2) {
     hudBadge.textContent =
-      level >= 3 ? `LEVEL ${level} // ICEBERG DANGER ZONE` : `LEVEL ${level} // BATTERY MANAGEMENT`;
+      level >= 4
+        ? `LEVEL ${level} // FROZEN FJORD SURVIVAL`
+        : level >= 3
+          ? `LEVEL ${level} // ICEBERG DANGER ZONE`
+          : `LEVEL ${level} // BATTERY MANAGEMENT`;
     thermopiles =
       level >= 3
         ? [
