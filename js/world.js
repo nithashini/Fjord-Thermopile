@@ -11,6 +11,9 @@ export class FjordWorld {
   loadLevel(level) {
     this.doorOpen = false;
     this.door2Open = false;
+    this.doorTimer = 0;
+    this.door2Timer = 0;
+    this.switches = [];
     if (level >= 2) {
       this.staticPlatforms = [
         { x: 0, y: 500, width: 420, height: 180, type: 'snow', surface: 'snow' },
@@ -25,6 +28,12 @@ export class FjordWorld {
       this.auxDoor = { x: 1120, y: 386, width: 22, height: 100, type: 'door', surface: 'snow' };
       this.auxDoor2 = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
       this.exitZone = { x: 2290, y: 412, width: 44, height: 60 };
+      if (level >= 3) {
+        this.switches = [
+          { id: 1, x: 1010, y: 454, width: 20, height: 32, doorIndex: 1, duration: 7.5, reqEnergy: 40 },
+          { id: 2, x: 1740, y: 460, width: 20, height: 32, doorIndex: 2, duration: 6.5, reqEnergy: 75 },
+        ];
+      }
     } else {
       this.staticPlatforms = [
         { x: 0, y: 500, width: 520, height: 180, type: 'snow', surface: 'snow' },
@@ -91,6 +100,14 @@ export class FjordWorld {
 
   update(dt) {
     this.time += dt;
+    if (this.doorTimer > 0) {
+      this.doorTimer = Math.max(0, this.doorTimer - dt);
+      if (this.doorTimer === 0) this.doorOpen = false;
+    }
+    if (this.door2Timer > 0) {
+      this.door2Timer = Math.max(0, this.door2Timer - dt);
+      if (this.door2Timer === 0) this.door2Open = false;
+    }
     for (const floe of this.floes) {
       const prevX = floe.x;
       floe.x = floe.baseX + Math.sin(this.time * floe.speed + floe.phase) * floe.rangeX;
@@ -266,6 +283,12 @@ export class FjordWorld {
     } else {
       ctx.fillStyle = '#2ecc71';
       ctx.fillRect(dx + 6, dy - 14, 10, 12);
+      if (this.doorTimer > 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${this.doorTimer.toFixed(1)}s`, dx + 11, dy - 20);
+      }
     }
 
     if (this.auxDoor2) {
@@ -279,7 +302,28 @@ export class FjordWorld {
       } else {
         ctx.fillStyle = '#2ecc71';
         ctx.fillRect(dx2 + 6, dy2 - 14, 10, 12);
+        if (this.door2Timer > 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 10px "Courier New", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${this.door2Timer.toFixed(1)}s`, dx2 + 11, dy2 - 20);
+        }
       }
+    }
+
+    // Switches
+    for (const sw of this.switches) {
+      const sx = sw.x - camX;
+      const sy = sw.y - camY;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sx, sy, sw.width, sw.height);
+      const isOpen = sw.doorIndex === 1 ? this.doorOpen : this.door2Open;
+      ctx.fillStyle = isOpen ? '#4ade80' : '#fb923c';
+      ctx.fillRect(sx + 5, sy + 6, 10, 10);
+      ctx.fillStyle = '#e6f5ff';
+      ctx.font = 'bold 9px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`[E] SW${sw.id}`, sx + sw.width / 2, sy - 6);
     }
 
     // Exit beacon

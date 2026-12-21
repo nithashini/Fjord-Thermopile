@@ -61,7 +61,8 @@ function damagePlayer() {
 function setupLevelEntities(level) {
   world.loadLevel(level);
   if (level >= 2) {
-    hudBadge.textContent = `LEVEL ${level} // BATTERY MANAGEMENT`;
+    hudBadge.textContent =
+      level >= 3 ? `LEVEL ${level} // TIMED THERMAL PUZZLES` : `LEVEL ${level} // BATTERY MANAGEMENT`;
     thermopiles = [
       new ThermopileMachine('TP-01', 595, 466),
       new ThermopileMachine('TP-02', 1350, 406),
@@ -292,21 +293,42 @@ function gameLoop(now) {
       sfx.playSuccess();
     }
 
-    // Step 5: Open auxiliary doors
-    const nearDoor = Math.abs(player.x + player.width / 2 - world.auxDoor.x) < 48;
-    const canOpenDoor1 = gameState.level >= 2 ? gameState.batteryA >= 40 : gameState.stationCharged;
-    if (input.interactPressed && nearDoor && canOpenDoor1 && !world.doorOpen) {
-      world.doorOpen = true;
-      player.triggerInteract();
-      sfx.playSuccess();
-    }
-
-    if (world.auxDoor2) {
-      const nearDoor2 = Math.abs(player.x + player.width / 2 - world.auxDoor2.x) < 48;
-      if (input.interactPressed && nearDoor2 && gameState.batteryA >= 80 && !world.door2Open) {
-        world.door2Open = true;
+    // Step 5: Open auxiliary doors (or timed switches in Level 3+)
+    if (gameState.level >= 3) {
+      for (const sw of world.switches) {
+        const nearSw = Math.abs(player.x + player.width / 2 - (sw.x + sw.width / 2)) < 38;
+        if (input.interactPressed && nearSw) {
+          if (gameState.batteryA >= sw.reqEnergy) {
+            player.triggerInteract();
+            sfx.playSuccess();
+            if (sw.doorIndex === 1) {
+              world.doorOpen = true;
+              world.doorTimer = sw.duration;
+            } else {
+              world.door2Open = true;
+              world.door2Timer = sw.duration;
+            }
+          } else {
+            sfx.playFail();
+          }
+        }
+      }
+    } else {
+      const nearDoor = Math.abs(player.x + player.width / 2 - world.auxDoor.x) < 48;
+      const canOpenDoor1 = gameState.level >= 2 ? gameState.batteryA >= 40 : gameState.stationCharged;
+      if (input.interactPressed && nearDoor && canOpenDoor1 && !world.doorOpen) {
+        world.doorOpen = true;
         player.triggerInteract();
         sfx.playSuccess();
+      }
+
+      if (world.auxDoor2) {
+        const nearDoor2 = Math.abs(player.x + player.width / 2 - world.auxDoor2.x) < 48;
+        if (input.interactPressed && nearDoor2 && gameState.batteryA >= 80 && !world.door2Open) {
+          world.door2Open = true;
+          player.triggerInteract();
+          sfx.playSuccess();
+        }
       }
     }
 
@@ -323,7 +345,15 @@ function gameLoop(now) {
     }
 
     // Update tutorial objective indicator
-    if (gameState.level >= 2) {
+    if (gameState.level >= 3) {
+      if (gameState.batteryA < 40) {
+        hudObjective.textContent = `L${gameState.level}: Harvest 40% Bat A, then hit [E] SW1 & dash through Door 1`;
+      } else if (!world.door2Open) {
+        hudObjective.textContent = `L${gameState.level}: Harvest 75% Bat A, hit [E] SW2 & dash to EXIT!`;
+      } else {
+        hudObjective.textContent = `L${gameState.level}: HURRY! Reach the EXIT before Door 2 closes (${world.door2Timer.toFixed(1)}s)`;
+      }
+    } else if (gameState.level === 2) {
       if (gameState.batteryA < 40) {
         hudObjective.textContent = `L${gameState.level}: Align TP-01 & Dash [Shift] across gaps (${Math.round(gameState.batteryA)}/40% Bat A)`;
       } else if (!world.doorOpen) {
