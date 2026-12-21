@@ -1,0 +1,268 @@
+export class FjordWorld {
+  constructor() {
+    this.width = 2400;
+    this.height = 680;
+    this.waterLevel = 572;
+    this.time = 0;
+
+    this.staticPlatforms = [
+      // Left snowy shore & research station foundation
+      { x: 0, y: 500, width: 520, height: 180, type: 'snow', surface: 'snow' },
+      { x: 520, y: 524, width: 170, height: 156, type: 'ice', surface: 'ice' },
+
+      // Elevated ice & rock ledges
+      { x: 250, y: 420, width: 120, height: 18, type: 'ice', surface: 'ice' },
+      { x: 760, y: 468, width: 150, height: 22, type: 'ice', surface: 'ice' },
+      { x: 1180, y: 430, width: 180, height: 24, type: 'ice', surface: 'ice' },
+
+      // Central fjord island
+      { x: 1450, y: 492, width: 320, height: 188, type: 'snow', surface: 'snow' },
+      { x: 1520, y: 412, width: 130, height: 18, type: 'ice', surface: 'ice' },
+
+      // Far eastern glacier shelf
+      { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
+      { x: 2120, y: 392, width: 140, height: 18, type: 'ice', surface: 'ice' },
+    ];
+
+    this.floes = [
+      {
+        baseX: 960,
+        baseY: 518,
+        x: 960,
+        y: 518,
+        width: 136,
+        height: 26,
+        rangeX: 70,
+        speed: 0.9,
+        phase: 0,
+        dx: 0,
+        type: 'floe',
+        surface: 'ice',
+      },
+      {
+        baseX: 1835,
+        baseY: 512,
+        x: 1835,
+        y: 512,
+        width: 144,
+        height: 26,
+        rangeX: 85,
+        speed: 0.75,
+        phase: 1.8,
+        dx: 0,
+        type: 'floe',
+        surface: 'ice',
+      },
+    ];
+
+    this.stars = Array.from({ length: 48 }, (_, i) => ({
+      x: (i * 197) % 960,
+      y: 18 + ((i * 89) % 190),
+      size: i % 3 === 0 ? 2 : 1,
+      twinkleOffset: i * 0.7,
+    }));
+  }
+
+  getPlatforms() {
+    return [...this.staticPlatforms, ...this.floes];
+  }
+
+  update(dt) {
+    this.time += dt;
+    for (const floe of this.floes) {
+      const prevX = floe.x;
+      floe.x = floe.baseX + Math.sin(this.time * floe.speed + floe.phase) * floe.rangeX;
+      floe.y = floe.baseY + Math.sin(this.time * 2.1 + floe.phase) * 2.5;
+      floe.dx = floe.x - prevX;
+    }
+  }
+
+  render(ctx, camera) {
+    const camX = camera.getRenderX();
+    const camY = camera.getRenderY();
+    const viewW = camera.viewWidth;
+    const viewH = camera.viewHeight;
+
+    this.drawSky(ctx, viewW, viewH);
+    this.drawMountains(ctx, camX, viewW);
+    this.drawWaterBack(ctx, camX, camY, viewW, viewH);
+    this.drawResearchStation(ctx, camX, camY);
+    this.drawPlatforms(ctx, camX, camY, viewW);
+    this.drawWaterFront(ctx, camX, camY, viewW, viewH);
+  }
+
+  drawSky(ctx, viewW, viewH) {
+    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+    grad.addColorStop(0, '#071423');
+    grad.addColorStop(0.45, '#102a43');
+    grad.addColorStop(0.8, '#1d4968');
+    grad.addColorStop(1, '#2b6684');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Subtle aurora band
+    ctx.fillStyle = 'rgba(92, 225, 200, 0.08)';
+    for (let x = 0; x < viewW; x += 8) {
+      const wave = Math.sin(x * 0.014 + this.time * 0.6) * 14;
+      ctx.fillRect(x, 62 + wave, 8, 28);
+    }
+
+    // Crisp pixel stars
+    for (const s of this.stars) {
+      const alpha = 0.45 + 0.45 * Math.sin(this.time * 1.8 + s.twinkleOffset);
+      ctx.fillStyle = `rgba(220, 244, 255, ${alpha.toFixed(2)})`;
+      ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+  }
+
+  drawMountains(ctx, camX, viewW) {
+    // Far peaks (slow parallax)
+    const farOffset = Math.round(camX * 0.18);
+    const farPeaks = [
+      { x: 40, w: 260, h: 190 },
+      { x: 240, w: 320, h: 240 },
+      { x: 500, w: 280, h: 205 },
+      { x: 740, w: 340, h: 250 },
+      { x: 1020, w: 300, h: 215 },
+    ];
+
+    for (const p of farPeaks) {
+      const px = ((p.x - farOffset) % (viewW + 420)) - 120;
+      const baseY = 410;
+      ctx.fillStyle = '#18374f';
+      ctx.beginPath();
+      ctx.moveTo(px, baseY);
+      ctx.lineTo(px + p.w * 0.5, baseY - p.h);
+      ctx.lineTo(px + p.w, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snow cap
+      ctx.fillStyle = '#cfeaf7';
+      ctx.beginPath();
+      ctx.moveTo(px + p.w * 0.5, baseY - p.h);
+      ctx.lineTo(px + p.w * 0.34, baseY - p.h * 0.62);
+      ctx.lineTo(px + p.w * 0.52, baseY - p.h * 0.68);
+      ctx.lineTo(px + p.w * 0.66, baseY - p.h * 0.62);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Midground fjord cliffs
+    const midOffset = Math.round(camX * 0.38);
+    ctx.fillStyle = '#11293d';
+    for (let i = -1; i < 6; i++) {
+      const cx = i * 260 - (midOffset % 260);
+      ctx.fillRect(cx, 390, 262, 160);
+      ctx.fillStyle = '#1a3f5c';
+      ctx.fillRect(cx + 24, 360, 140, 30);
+      ctx.fillStyle = '#b9dfef';
+      ctx.fillRect(cx + 24, 360, 140, 6);
+      ctx.fillStyle = '#11293d';
+    }
+  }
+
+  drawResearchStation(ctx, camX, camY) {
+    const sx = 96 - camX;
+    const sy = 500 - camY;
+
+    // Support stilts
+    ctx.fillStyle = '#3b4d5e';
+    ctx.fillRect(sx + 14, sy - 16, 10, 16);
+    ctx.fillRect(sx + 156, sy - 16, 10, 16);
+
+    // Main station cabin
+    ctx.fillStyle = '#294357';
+    ctx.fillRect(sx, sy - 94, 180, 78);
+    ctx.fillStyle = '#3b5f78';
+    ctx.fillRect(sx + 4, sy - 90, 172, 70);
+
+    // Slanted snow-covered roof
+    ctx.fillStyle = '#1c3142';
+    ctx.fillRect(sx - 8, sy - 104, 196, 12);
+    ctx.fillStyle = '#e5f6ff';
+    ctx.fillRect(sx - 8, sy - 108, 196, 6);
+
+    // Warm glowing windows
+    ctx.fillStyle = '#ffbe55';
+    ctx.fillRect(sx + 22, sy - 74, 32, 22);
+    ctx.fillRect(sx + 72, sy - 74, 32, 22);
+    ctx.fillStyle = '#ffe599';
+    ctx.fillRect(sx + 26, sy - 70, 10, 8);
+    ctx.fillRect(sx + 76, sy - 70, 10, 8);
+
+    // Airlock door
+    ctx.fillStyle = '#182b3a';
+    ctx.fillRect(sx + 126, sy - 76, 32, 60);
+    ctx.fillStyle = '#6ec3e0';
+    ctx.fillRect(sx + 134, sy - 64, 16, 14);
+
+    // Radio mast + blinking beacon
+    ctx.fillStyle = '#87a8bd';
+    ctx.fillRect(sx + 154, sy - 156, 4, 48);
+    ctx.fillRect(sx + 144, sy - 142, 24, 3);
+    const blink = Math.sin(this.time * 4) > 0;
+    ctx.fillStyle = blink ? '#ff5e57' : '#6e2522';
+    ctx.fillRect(sx + 153, sy - 160, 6, 6);
+
+    // Thermopile Core Tower next to station
+    const tx = sx + 206;
+    const ty = sy;
+    ctx.fillStyle = '#223647';
+    ctx.fillRect(tx, ty - 76, 44, 76);
+    ctx.fillStyle = '#4f6d82';
+    ctx.fillRect(tx + 4, ty - 72, 36, 68);
+
+    const pulse = 0.65 + 0.35 * Math.sin(this.time * 3.2);
+    ctx.fillStyle = `rgba(255, 168, 52, ${pulse.toFixed(2)})`;
+    ctx.fillRect(tx + 12, ty - 58, 20, 38);
+    ctx.fillStyle = '#fff0b3';
+    ctx.fillRect(tx + 16, ty - 50, 12, 22);
+  }
+
+  drawPlatforms(ctx, camX, camY, viewW) {
+    for (const p of this.getPlatforms()) {
+      const px = Math.round(p.x - camX);
+      const py = Math.round(p.y - camY);
+      if (px + p.width < -20 || px > viewW + 20) continue;
+
+      if (p.type === 'snow') {
+        ctx.fillStyle = '#1b384f';
+        ctx.fillRect(px, py, p.width, p.height);
+        ctx.fillStyle = '#295170';
+        ctx.fillRect(px, py + 10, p.width, 14);
+        ctx.fillStyle = '#dff5ff';
+        ctx.fillRect(px, py, p.width, 10);
+      } else if (p.type === 'ice' || p.type === 'floe') {
+        ctx.fillStyle = '#3f8fb5';
+        ctx.fillRect(px, py, p.width, p.height);
+        ctx.fillStyle = '#7bd0f0';
+        ctx.fillRect(px, py, p.width, 7);
+        ctx.fillStyle = '#d7f6ff';
+        ctx.fillRect(px + 2, py, p.width - 4, 3);
+      }
+    }
+  }
+
+  drawWaterBack(ctx, camX, camY, viewW, viewH) {
+    const wy = Math.round(this.waterLevel - camY);
+    if (wy >= viewH) return;
+    ctx.fillStyle = '#0c2b42';
+    ctx.fillRect(0, wy, viewW, viewH - wy);
+  }
+
+  drawWaterFront(ctx, camX, camY, viewW, viewH) {
+    const wy = Math.round(this.waterLevel - camY);
+    if (wy >= viewH) return;
+
+    ctx.fillStyle = 'rgba(20, 74, 108, 0.52)';
+    ctx.fillRect(0, wy + 4, viewW, viewH - wy);
+
+    // Animated pixel-art surface shimmer
+    ctx.fillStyle = 'rgba(170, 232, 255, 0.45)';
+    for (let x = 0; x < viewW; x += 24) {
+      const shimmerOffset = Math.round(Math.sin(this.time * 2.4 + (x + camX) * 0.04) * 3);
+      ctx.fillRect(x, wy + shimmerOffset, 14, 2);
+    }
+  }
+}

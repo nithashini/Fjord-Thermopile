@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1305: Fjord Thermopile</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" width="960" height="540" aria-label="G1305: Fjord Thermopile"></canvas>
+
+    <div id="hud-overlay" class="hud-overlay" aria-live="polite">
+      <div class="hud-top-left">
+        <div class="hud-badge">G1305 // FJORD THERMOPILE</div>
+        <div class="hud-stat">TEMP: <span id="hud-temp">-18.4°C</span></div>
+        <div class="hud-stat">THERMOPILE: <span id="hud-power">100%</span></div>
+      </div>
+      <div class="hud-top-right">
+        <div class="hud-stat" id="hud-state">STATE: PLAYING</div>
+        <div class="hud-controls">A/D or ←/→ Move · Space/W/↑ Jump · P Pause</div>
+      </div>
+    </div>
+
+    <div id="screen-overlay" class="screen-overlay hidden">
+      <div class="screen-card">
+        <div class="screen-kicker">ARCTIC RESEARCH OUTPOST G1305</div>
+        <h1 id="screen-title">FJORD THERMOPILE</h1>
+        <p id="screen-subtitle">
+          Traverse the frozen fjord, inspect the glacier floes, and keep the research station's thermopile online.
+        </p>
+        <button id="screen-action-btn" class="pixel-btn" type="button">DEPLOY TO FJORD</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
