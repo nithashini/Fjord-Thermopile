@@ -73,6 +73,24 @@ body {
   text-align: right;
 }
 
+.hud-top-center {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  max-width: 420px;
+  text-align: center;
+}
+
+.hud-objective {
+  background: rgba(7, 19, 31, 0.86);
+  border: 1px solid var(--amber-warm);
+  color: var(--ice-bright);
+  padding: 5px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
 .hud-badge {
   display: inline-block;
   padding: 3px 8px;

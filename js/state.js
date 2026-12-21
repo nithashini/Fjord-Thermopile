@@ -2,14 +2,18 @@ export const GameState = {
   TITLE: 'TITLE',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
+  LEVEL_COMPLETE: 'LEVEL_COMPLETE',
 };
 
 export function createGameState() {
   return {
     mode: GameState.TITLE,
+    level: 1,
     elapsed: 0,
     ambientTempC: -18.4,
-    thermopilePower: 100,
+    thermopilePower: 0,
+    stationCharged: false,
+    doorOpen: false,
   };
 }
 

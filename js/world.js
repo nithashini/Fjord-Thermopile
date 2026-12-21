@@ -8,21 +8,17 @@ export class FjordWorld {
     this.staticPlatforms = [
       // Left snowy shore & research station foundation
       { x: 0, y: 500, width: 520, height: 180, type: 'snow', surface: 'snow' },
-      { x: 520, y: 524, width: 170, height: 156, type: 'ice', surface: 'ice' },
+      { x: 520, y: 524, width: 190, height: 156, type: 'ice', surface: 'ice' },
 
       // Elevated ice & rock ledges
       { x: 250, y: 420, width: 120, height: 18, type: 'ice', surface: 'ice' },
-      { x: 760, y: 468, width: 150, height: 22, type: 'ice', surface: 'ice' },
-      { x: 1180, y: 430, width: 180, height: 24, type: 'ice', surface: 'ice' },
-
-      // Central fjord island
-      { x: 1450, y: 492, width: 320, height: 188, type: 'snow', surface: 'snow' },
-      { x: 1520, y: 412, width: 130, height: 18, type: 'ice', surface: 'ice' },
-
-      // Far eastern glacier shelf
-      { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
-      { x: 2120, y: 392, width: 140, height: 18, type: 'ice', surface: 'ice' },
+      { x: 760, y: 486, width: 160, height: 22, type: 'ice', surface: 'ice' },
+      { x: 960, y: 492, width: 460, height: 188, type: 'snow', surface: 'snow' },
     ];
+
+    this.auxDoor = { x: 1130, y: 392, width: 22, height: 100, type: 'door', surface: 'snow' };
+    this.exitZone = { x: 1310, y: 432, width: 44, height: 60 };
+    this.doorOpen = false;
 
     this.floes = [
       {
@@ -64,7 +60,11 @@ export class FjordWorld {
   }
 
   getPlatforms() {
-    return [...this.staticPlatforms, ...this.floes];
+    const list = [...this.staticPlatforms, ...this.floes];
+    if (!this.doorOpen) {
+      list.push(this.auxDoor);
+    }
+    return list;
   }
 
   update(dt) {
@@ -87,6 +87,8 @@ export class FjordWorld {
     this.drawMountains(ctx, camX, viewW);
     this.drawWaterBack(ctx, camX, camY, viewW, viewH);
     this.drawResearchStation(ctx, camX, camY);
+    this.drawCoolingEmbers(ctx, camX, camY);
+    this.drawAuxDoorAndExit(ctx, camX, camY);
     this.drawPlatforms(ctx, camX, camY, viewW);
     this.drawWaterFront(ctx, camX, camY, viewW, viewH);
   }
@@ -218,6 +220,44 @@ export class FjordWorld {
     ctx.fillRect(tx + 12, ty - 58, 20, 38);
     ctx.fillStyle = '#fff0b3';
     ctx.fillRect(tx + 16, ty - 50, 12, 22);
+  }
+
+  drawCoolingEmbers(ctx, camX, camY) {
+    const ex = 542 - camX;
+    const ey = 516 - camY;
+    ctx.fillStyle = '#3b2316';
+    ctx.fillRect(ex, ey, 40, 8);
+    const glow = 0.65 + 0.35 * Math.sin(this.time * 5);
+    ctx.fillStyle = `rgba(255, 118, 36, ${glow.toFixed(2)})`;
+    ctx.fillRect(ex + 4, ey + 2, 10, 4);
+    ctx.fillRect(ex + 18, ey + 1, 14, 5);
+  }
+
+  drawAuxDoorAndExit(ctx, camX, camY) {
+    const dx = this.auxDoor.x - camX;
+    const dy = this.auxDoor.y - camY;
+    if (!this.doorOpen) {
+      ctx.fillStyle = '#2c3e50';
+      ctx.fillRect(dx, dy, this.auxDoor.width, this.auxDoor.height);
+      ctx.fillStyle = '#e74c3c';
+      ctx.fillRect(dx + 6, dy + 40, 10, 16);
+    } else {
+      ctx.fillStyle = '#2ecc71';
+      ctx.fillRect(dx + 6, dy - 14, 10, 12);
+    }
+
+    // Exit beacon
+    const ex = this.exitZone.x - camX;
+    const ey = this.exitZone.y - camY;
+    ctx.fillStyle = '#1b384f';
+    ctx.fillRect(ex, ey, this.exitZone.width, this.exitZone.height);
+    const pulse = 0.55 + 0.45 * Math.sin(this.time * 4);
+    ctx.fillStyle = `rgba(74, 222, 128, ${pulse.toFixed(2)})`;
+    ctx.fillRect(ex + 8, ey + 8, this.exitZone.width - 16, this.exitZone.height - 8);
+    ctx.fillStyle = '#e6f5ff';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', ex + this.exitZone.width / 2, ey - 6);
   }
 
   drawPlatforms(ctx, camX, camY, viewW) {

@@ -14,6 +14,7 @@ ctx.imageSmoothingEnabled = false;
 const hudTemp = document.getElementById('hud-temp');
 const hudPower = document.getElementById('hud-power');
 const energyMeterFill = document.getElementById('energy-meter-fill');
+const hudObjective = document.getElementById('hud-objective');
 const hudState = document.getElementById('hud-state');
 const screenOverlay = document.getElementById('screen-overlay');
 const screenTitle = document.getElementById('screen-title');
@@ -29,8 +30,6 @@ gameState.thermopilePower = 0;
 
 const thermopiles = [
   new ThermopileMachine('TP-01', 590, 480),
-  new ThermopileMachine('TP-02', 1250, 386),
-  new ThermopileMachine('TP-03', 2175, 428),
 ];
 
 const input = {
@@ -54,6 +53,12 @@ function syncOverlay() {
     screenSubtitle.textContent = 'Press P or click Resume to continue monitoring Outpost G1305.';
     screenActionBtn.textContent = 'RESUME';
     screenOverlay.classList.remove('hidden');
+  } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
+    screenTitle.textContent = 'LEVEL 1 COMPLETE';
+    screenSubtitle.textContent =
+      'Frozen Beginning cleared! Outpost G1305 thermal power is online and the auxiliary sector is open.';
+    screenActionBtn.textContent = 'CONTINUE TO LEVEL 2';
+    screenOverlay.classList.remove('hidden');
   } else {
     screenOverlay.classList.add('hidden');
   }
@@ -70,6 +75,15 @@ function togglePause() {
 
 screenActionBtn.addEventListener('click', () => {
   if (gameState.mode === GameState.TITLE || gameState.mode === GameState.PAUSED) {
+    setGameMode(gameState, GameState.PLAYING);
+    syncOverlay();
+  } else if (gameState.mode === GameState.LEVEL_COMPLETE) {
+    gameState.level = 2;
+    gameState.thermopilePower = 0;
+    gameState.stationCharged = false;
+    world.doorOpen = false;
+    thermopiles[0].state = 'idle';
+    player.reset();
     setGameMode(gameState, GameState.PLAYING);
     syncOverlay();
   }
@@ -123,7 +137,50 @@ function gameLoop(now) {
     }
 
     if (activeCount > 0) {
-      gameState.thermopilePower = Math.min(100, gameState.thermopilePower + activeCount * 2.2 * dt);
+      gameState.thermopilePower = Math.min(100, gameState.thermopilePower + activeCount * 8 * dt);
+    }
+
+    // Step 4: Charge main thermal energy station
+    const nearStation = Math.abs(player.x + player.width / 2 - 324) < 52 && player.y > 400;
+    if (input.interactPressed && nearStation && gameState.thermopilePower >= 50 && !gameState.stationCharged) {
+      gameState.stationCharged = true;
+      player.triggerInteract();
+      sfx.playSuccess();
+    }
+
+    // Step 5: Open auxiliary door
+    const nearDoor = Math.abs(player.x + player.width / 2 - world.auxDoor.x) < 48;
+    if (input.interactPressed && nearDoor && gameState.stationCharged && !world.doorOpen) {
+      world.doorOpen = true;
+      player.triggerInteract();
+      sfx.playSuccess();
+    }
+
+    // Step 6: Reach exit
+    if (
+      world.doorOpen &&
+      player.x + player.width > world.exitZone.x &&
+      player.x < world.exitZone.x + world.exitZone.width
+    ) {
+      setGameMode(gameState, GameState.LEVEL_COMPLETE);
+      sfx.playSuccess();
+      syncOverlay();
+    }
+
+    // Update tutorial objective indicator
+    const tp = thermopiles[0];
+    if (tp.state !== 'active' && player.x < 480) {
+      hudObjective.textContent = '1. Move across the ice platforms (A/D, Space) to the Thermopile';
+    } else if (tp.state !== 'active') {
+      hudObjective.textContent = '2. Press [E] at the Thermopile to align Hot Embers & Cold Glacier';
+    } else if (gameState.thermopilePower < 50) {
+      hudObjective.textContent = '3. Harvest Thermal Energy (wait for 50% charge)';
+    } else if (!gameState.stationCharged) {
+      hudObjective.textContent = '4. Return to the Main Station (left) & press [E] to charge power';
+    } else if (!world.doorOpen) {
+      hudObjective.textContent = '5. Go to the Auxiliary Door (right) & press [E] to open it';
+    } else {
+      hudObjective.textContent = '6. Enter the glowing EXIT beacon to complete Level 1!';
     }
 
     camera.follow(player, dt);
