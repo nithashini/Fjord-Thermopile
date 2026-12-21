@@ -12,8 +12,10 @@ export class FjordWorld {
     this.level = level;
     this.doorOpen = false;
     this.door2Open = false;
+    this.door3Open = false;
     this.doorTimer = 0;
     this.door2Timer = 0;
+    this.door3Timer = 0;
     this.switches = [];
     if (level >= 4) {
       this.staticPlatforms = [
@@ -23,16 +25,17 @@ export class FjordWorld {
         { x: 640, y: 470, width: 110, height: 16, type: 'ice', surface: 'ice' },
         { x: 840, y: 490, width: 90, height: 16, type: 'ice', surface: 'ice' },
         { x: 1020, y: 486, width: 200, height: 194, type: 'snow', surface: 'snow' },
-        { x: 1320, y: 445, width: 170, height: 22, type: 'ice', surface: 'ice' },
+        { x: 1320, y: 445, width: 250, height: 22, type: 'ice', surface: 'ice' },
         { x: 1580, y: 492, width: 280, height: 188, type: 'snow', surface: 'snow' },
         { x: 2040, y: 472, width: 360, height: 208, type: 'snow', surface: 'snow' },
       ];
       this.auxDoor = { x: 1160, y: 386, width: 22, height: 100, type: 'door', surface: 'snow' };
-      this.auxDoor2 = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor2 = { x: 1540, y: 345, width: 22, height: 100, type: 'door', surface: 'snow' };
+      this.auxDoor3 = { x: 2140, y: 372, width: 22, height: 100, type: 'door', surface: 'snow' };
       this.exitZone = { x: 2290, y: 412, width: 44, height: 60 };
       this.switches = [
         { id: 1, x: 1050, y: 454, width: 20, height: 32, doorIndex: 1, duration: 7.0, reqEnergy: 40 },
-        { id: 2, x: 1780, y: 460, width: 20, height: 32, doorIndex: 2, duration: 6.0, reqEnergy: 75 },
+        { id: 2, x: 1780, y: 460, width: 20, height: 32, doorIndex: 3, duration: 6.5, reqEnergy: 85 },
       ];
     } else if (level >= 2) {
       this.staticPlatforms = [
@@ -64,6 +67,7 @@ export class FjordWorld {
       ];
       this.auxDoor = { x: 1130, y: 392, width: 22, height: 100, type: 'door', surface: 'snow' };
       this.auxDoor2 = null;
+      this.auxDoor3 = null;
       this.exitZone = { x: 1310, y: 432, width: 44, height: 60 };
     }
   }
@@ -114,6 +118,9 @@ export class FjordWorld {
     }
     if (this.auxDoor2 && !this.door2Open) {
       list.push(this.auxDoor2);
+    }
+    if (this.auxDoor3 && !this.door3Open) {
+      list.push(this.auxDoor3);
     }
     return list;
   }
@@ -357,13 +364,30 @@ export class FjordWorld {
       const sy = sw.y - camY;
       ctx.fillStyle = '#334155';
       ctx.fillRect(sx, sy, sw.width, sw.height);
-      const isOpen = sw.doorIndex === 1 ? this.doorOpen : this.door2Open;
+      const isOpen = sw.doorIndex === 1 ? this.doorOpen : sw.doorIndex === 3 ? this.door3Open : this.door2Open;
       ctx.fillStyle = isOpen ? '#4ade80' : '#fb923c';
       ctx.fillRect(sx + 5, sy + 6, 10, 10);
       ctx.fillStyle = '#e6f5ff';
       ctx.font = 'bold 9px "Courier New", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`[E] SW${sw.id}`, sx + sw.width / 2, sy - 6);
+    }
+
+    if (this.auxDoor3) {
+      const dx3 = this.auxDoor3.x - camX;
+      const dy3 = this.auxDoor3.y - camY;
+      // Power cable from SW2 to Door 3
+      ctx.fillStyle = this.door3Open ? '#4ade80' : '#334155';
+      ctx.fillRect(1790 - camX, 488 - camY, dx3 - (1790 - camX), 3);
+      if (!this.door3Open) {
+        ctx.fillStyle = '#2c3e50';
+        ctx.fillRect(dx3, dy3, this.auxDoor3.width, this.auxDoor3.height);
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(dx3 + 6, dy3 + 40, 10, 16);
+      } else {
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(dx3 + 6, dy3 - 14, 10, 12);
+      }
     }
 
     // Exit beacon

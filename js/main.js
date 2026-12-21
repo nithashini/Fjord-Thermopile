@@ -322,6 +322,9 @@ function gameLoop(now) {
             if (sw.doorIndex === 1) {
               world.doorOpen = true;
               world.doorTimer = sw.duration;
+            } else if (sw.doorIndex === 3) {
+              world.door3Open = true;
+              world.door3Timer = sw.duration;
             } else {
               world.door2Open = true;
               world.door2Timer = sw.duration;
@@ -350,8 +353,21 @@ function gameLoop(now) {
       }
     }
 
+    // Level 4 simultaneous Door 2 condition: TP-01 & TP-02 active + 65% Bat A
+    if (
+      gameState.level >= 4 &&
+      !world.door2Open &&
+      thermopiles[0]?.state === 'active' &&
+      thermopiles[1]?.state === 'active' &&
+      gameState.batteryA >= 65
+    ) {
+      world.door2Open = true;
+      sfx.playSuccess();
+    }
+
     // Step 6: Reach exit
-    const allDoorsOpen = world.doorOpen && (!world.auxDoor2 || world.door2Open);
+    const allDoorsOpen =
+      world.doorOpen && (!world.auxDoor2 || world.door2Open) && (!world.auxDoor3 || world.door3Open);
     if (
       allDoorsOpen &&
       player.x + player.width > world.exitZone.x &&
