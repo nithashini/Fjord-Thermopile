@@ -62,11 +62,18 @@ function setupLevelEntities(level) {
   world.loadLevel(level);
   if (level >= 2) {
     hudBadge.textContent =
-      level >= 3 ? `LEVEL ${level} // TIMED THERMAL PUZZLES` : `LEVEL ${level} // BATTERY MANAGEMENT`;
-    thermopiles = [
-      new ThermopileMachine('TP-01', 595, 466),
-      new ThermopileMachine('TP-02', 1350, 406),
-    ];
+      level >= 3 ? `LEVEL ${level} // ICEBERG DANGER ZONE` : `LEVEL ${level} // BATTERY MANAGEMENT`;
+    thermopiles =
+      level >= 3
+        ? [
+            new ThermopileMachine('TP-01', 595, 466),
+            new ThermopileMachine('TP-02', 1350, 406),
+            new ThermopileMachine('TP-03', 1620, 448),
+          ]
+        : [
+            new ThermopileMachine('TP-01', 595, 466),
+            new ThermopileMachine('TP-02', 1350, 406),
+          ];
     embers = [
       new EmberSource(548, 500, 'minor'),
       new EmberSource(1302, 440, 'standard'),
@@ -209,7 +216,9 @@ function gameLoop(now) {
     stepEntityPhysics(player, world.getPlatforms(), world.width, world.height, dt);
 
     // Update checkpoints
-    if (player.onGround && player.x > 960 && player.spawnX < 960) {
+    if (player.onGround && player.x > 1580 && player.spawnX < 1580) {
+      player.setCheckpoint(1600, 430);
+    } else if (player.onGround && player.x > 960 && player.spawnX < 960) {
       player.setCheckpoint(990, 420);
     }
 
